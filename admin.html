@@ -652,7 +652,7 @@
         extra = '<label>Fecha</label><input type="date" data-campo="fecha" value="' + esc(s.fecha) + '">';
       }
       return '<div class="salida" data-s="' + i + '">' +
-        '<div class="fila"><input type="time" data-campo="hora" value="' + esc(s.hora) + '">' +
+        '<div class="fila">' + selHoraForm(s) +
         '<button type="button" class="rojo chico" data-quitar="' + i + '">✕</button></div>' +
         '<label>Terminal de salida</label>' +
         '<select data-campo="terminal">' + op('', 'Elegí la terminal', s.terminal) +
@@ -666,6 +666,17 @@
         '</div>';
     }).join('') || '<p class="vacio">Sin horarios cargados.</p>';
   }
+  // Selector de hora (lista de horas y lista de minutos) para el formulario del colectivo
+  function selHoraForm(s) {
+    const p = String(s.hora || '').split(':');
+    const hv = s._h != null ? s._h : (p[0] || ''), mv = s._m != null ? s._m : (p[1] || '');
+    const dos = function (n) { return String(n).padStart(2, '0'); };
+    let h = '<select data-campo="horaH" style="flex:1;width:auto;"><option value="">Hora</option>';
+    for (let i = 0; i < 24; i++) { h += '<option value="' + dos(i) + '"' + (hv === dos(i) ? ' selected' : '') + '>' + dos(i) + '</option>'; }
+    h += '</select><b>:</b><select data-campo="horaM" style="flex:1;width:auto;"><option value="">Min</option>';
+    for (let i = 0; i < 60; i++) { h += '<option value="' + dos(i) + '"' + (mv === dos(i) ? ' selected' : '') + '>' + dos(i) + '</option>'; }
+    return h + '</select>';
+  }
   $('btnAddSalida').onclick = function () { salidasForm.push(vacia()); pintarSalidas(); };
 
   function cambioSalida(e) {
@@ -674,7 +685,13 @@
     const s = salidasForm[Number(caja.dataset.s)];
     if (!s) return;
     const campo = t.dataset.campo;
-    if (campo === 'hora' || campo === 'fecha' || campo === 'terminal') { s[campo] = t.value; }
+    if (campo === 'fecha' || campo === 'terminal') { s[campo] = t.value; }
+    if (campo === 'horaH' || campo === 'horaM') {
+      const fila = t.closest('.fila');
+      s._h = fila.querySelector('[data-campo="horaH"]').value;
+      s._m = fila.querySelector('[data-campo="horaM"]').value;
+      s.hora = (s._h && s._m) ? s._h + ':' + s._m : '';
+    }
     if (e.type === 'change') {
       if (campo === 'fijo') { s.fijo = t.checked; }
       if (campo === 'tipo') { s.tipo = t.value; pintarSalidas(); }

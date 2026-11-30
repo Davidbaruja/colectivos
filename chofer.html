@@ -25,7 +25,8 @@
   #mapa { height: 40vh; margin-top: 10px; }
   .oculto { display: none; }
   #error { color: #d93025; }
-  input[type=time] { -webkit-appearance: none; display: block; min-height: 44px; }
+  #hora { align-items: center; }
+  #hora select { flex: 1; font-size: 18px; padding: 10px; margin: 5px 0; min-height: 44px; }
 </style>
 </head>
 <body>
@@ -42,7 +43,7 @@
   <div id="tarjeta"></div>
 
   <label for="hora">Hora de salida de hoy</label>
-  <input id="hora" type="time">
+  <div id="hora" class="fila"><select id="hH"></select><b>:</b><select id="hM"></select></div>
   <div class="fila">
     <button id="btnActualizar">Actualizar horario</button>
     <button id="btnQuitar" class="gris">Quitar horario</button>
@@ -73,6 +74,27 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+
+  // Selector de hora con listas (funciona en cualquier celular o navegador)
+  (function () {
+    const dos = function (n) { return String(n).padStart(2, '0'); };
+    let h = '<option value="">Hora</option>', m = '<option value="">Min</option>';
+    for (let i = 0; i < 24; i++) { h += '<option value="' + dos(i) + '">' + dos(i) + '</option>'; }
+    for (let i = 0; i < 60; i++) { m += '<option value="' + dos(i) + '">' + dos(i) + '</option>'; }
+    $('hH').innerHTML = h; $('hM').innerHTML = m;
+    const el = $('hora');
+    Object.defineProperty(el, 'value', {
+      get: function () { return ($('hH').value && $('hM').value) ? $('hH').value + ':' + $('hM').value : ''; },
+      set: function (v) {
+        const p = String(v || '').split(':');
+        $('hH').value = p[0] || ''; $('hM').value = p[1] || '';
+      }
+    });
+    Object.defineProperty(el, 'disabled', {
+      get: function () { return $('hH').disabled; },
+      set: function (b) { $('hH').disabled = b; $('hM').disabled = b; }
+    });
+  })();
 
   const mapa = L.map('mapa').setView([-25.7, -57.2], 10);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
