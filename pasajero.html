@@ -99,6 +99,7 @@ html,body{height:100%}
 
     <h3 id="contador">Cargando...</h3>
     <div id="empresas"></div>
+    <p class="vacio" style="text-align:center;font-size:11px">versión 5</p>
   </div>
   <div id="mapa"></div>
 </div>
@@ -759,7 +760,7 @@ html,body{height:100%}
     const ids = Object.keys(colectivos).filter(function (id) {
       return filtro.rutas.indexOf(colectivos[id].rutaId) >= 0;
     });
-    if (!ids.length) { cont.innerHTML = '<p>No hay colectivos para ese trayecto.</p>'; return; }
+    if (!ids.length) { cont.innerHTML = '<p>No hay colectivos para ese trayecto.</p>' + (filtro.noUbic && filtro.noUbic.length ? '<p class="vacio">No se pudo ubicar en el mapa: ' + esc(filtro.noUbic.join(', ')) + '</p>' : ''); return; }
     const lista = ordenar(ids);
     const primero = lista.filter(function (id) { return estaActivo(id) && viene(id) !== false; })[0];
     cont.innerHTML = proximoHtml(lista) + lista.map(function (id) { return filaBus(id, id === primero); }).join('');
@@ -832,11 +833,26 @@ html,body{height:100%}
       .then(function (l) { return (geoTxt[k] = l[0] ? { lat: Number(l[0].lat), lng: Number(l[0].lon) } : null); })
       .catch(function () { return null; });
   }
+  // Distancia de un punto a la ruta y en qué km de ella queda (sobre los tramos, no solo los vértices)
+  function proyectar(g, p) {
+    const k = 111.32, c = Math.cos(p.lat * Math.PI / 180), px = p.lng * k * c, py = p.lat * k;
+    let acum = 0, mejor = { lejos: Infinity, km: 0 };
+    for (let i = 1; i < g.length; i++) {
+      const ax = g[i - 1][1] * k * c, ay = g[i - 1][0] * k, dx = g[i][1] * k * c - ax, dy = g[i][0] * k - ay;
+      const L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+      let t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d < mejor.lejos) { mejor = { lejos: d, km: acum + t * L }; }
+      acum += L;
+    }
+    return mejor;
+  }
   function posEnRuta(rid, t, pt, g) {
     const i = indice(rid, t);
-    if (i >= 0) return enRuta(g, paradasDe(rid)[i], distanciaM).km;
+    if (i >= 0) return proyectar(g, paradasDe(rid)[i]).km;
     if (!pt) return -1;
-    const r = enRuta(g, pt, distanciaM);
+    const r = proyectar(g, pt);
     return r.lejos <= 12 ? r.km : -1;
   }
   function buscar() {
@@ -855,7 +871,8 @@ html,body{height:100%}
       })).then(function (r) { return { pts: pts, ok: r.filter(Boolean) }; });
     }).then(function (x) {
       if (n !== busq) return;
-      filtro = { desde: d, hasta: h, rutas: x.ok, dPt: x.pts[0] };
+      filtro = { desde: d, hasta: h, rutas: x.ok, dPt: x.pts[0],
+        noUbic: [[d, x.pts[0]], [h, x.pts[1]]].filter(function (q) { return q[0].trim() && !q[1]; }).map(function (q) { return q[0].trim(); }) };
       if (seleccionado && !visibleEnMapa(seleccionado)) { seleccionado = null; borrarRuta(); }
       actualizarMarcadores();
       render();
