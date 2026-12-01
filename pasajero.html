@@ -69,6 +69,14 @@ html,body{height:100%}
 .parada-mia{background:var(--pri);color:#fff;border-radius:14px;padding:12px;text-align:center;margin:10px 0}
 .parada-mia b{display:block;font-family:var(--fd);font-size:26px}
 .parada-mia button{background:rgba(255,255,255,.2);margin-top:8px}
+
+.proximo{background:var(--pri);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 24px rgba(35,71,197,.35)}
+.proximo[data-ver]{cursor:pointer}
+.prox-cab{font-family:var(--fd);font-size:15px;font-weight:600;opacity:.9;margin-bottom:8px}
+.prox-fila{display:flex;align-items:center;gap:14px}
+.prox-num{flex:none;min-width:104px;text-align:center;background:var(--sign);color:var(--amber);font-family:var(--fd);font-weight:700;font-size:30px;line-height:1.1;padding:12px 10px;border-radius:12px}
+.prox-txt{line-height:1.45}.prox-txt small{color:rgba(255,255,255,.85);font-size:13px}
+.prox-pie{margin-top:10px;font-size:13px;font-weight:600;color:var(--amber)}
 </style>
 </head>
 <body>
@@ -710,6 +718,35 @@ html,body{height:100%}
     }
   }
 
+  function proximoHtml(lista) {
+    let id = lista.filter(function (x) { return estaActivo(x) && viene(x) !== false; })[0], grande, chico, pie;
+    if (id) {
+      const e = etaMin(id);
+      if (e && e.min !== undefined) { grande = e.min < 1 ? 'Ya llega' : duracion(e.min); chico = e.min < 1 ? 'Está llegando a vos' : 'Llega aprox. a las ' + horaEn(e.min); }
+      else { grande = 'En vivo'; chico = dondeEsta(id); }
+      pie = 'Tocá para verlo en el mapa';
+    } else {
+      const n = new Date(), ahora = n.getHours() * 60 + n.getMinutes();
+      let mejor = null;
+      lista.forEach(function (x) {
+        salidasDe(x).forEach(function (s) {
+          const m = aMin(s.hora) - ahora;
+          if (m >= 0 && (!mejor || m < mejor.m)) { mejor = { id: x, m: m, s: s }; }
+        });
+      });
+      if (!mejor) return '';
+      id = mejor.id;
+      grande = mejor.m < 1 ? 'Ahora' : duracion(mejor.m);
+      chico = 'Sale a las ' + mejor.s.hora + ' hs' + (mejor.s.terminal ? ' desde ' + mejor.s.terminal : '');
+      pie = 'Todavía no salió';
+    }
+    const c = colectivos[id] || {}, emp = empresas[c.empresa];
+    return '<div class="proximo"' + (estaActivo(id) ? ' data-ver="' + esc(id) + '"' : '') + '><div class="prox-cab">Próximo colectivo</div>' +
+      '<div class="prox-fila"><div class="prox-num">' + esc(grande) + '</div><div class="prox-txt"><b>N° ' + esc(c.numero) + '</b><br>' +
+      '<small>' + esc(emp ? emp.nombre : '') + ' · ' + esc(c.ruta) + '</small><br><small>' + esc(chico) + '</small></div></div>' +
+      '<div class="prox-pie">' + pie + '</div></div>';
+  }
+
   function renderResultados() {
     const cont = $('resultados');
     if (!filtro) { cont.innerHTML = ''; $('tituloRes').classList.add('oculto'); return; }
@@ -720,8 +757,12 @@ html,body{height:100%}
     if (!ids.length) { cont.innerHTML = '<p>No hay colectivos para ese trayecto.</p>'; return; }
     const lista = ordenar(ids);
     const primero = lista.filter(function (id) { return estaActivo(id) && viene(id) !== false; })[0];
-    cont.innerHTML = lista.map(function (id) { return filaBus(id, id === primero); }).join('');
+    cont.innerHTML = proximoHtml(lista) + lista.map(function (id) { return filaBus(id, id === primero); }).join('');
   }
+  $('resultados').addEventListener('click', function (e) {
+    const p = e.target.closest('[data-ver]');
+    if (p) { seleccionar(p.dataset.ver); }
+  });
 
   function renderEmpresas() {
     // No redibujar mientras el pasajero está eligiendo un tiempo (se cerraría el selector)
