@@ -9,75 +9,82 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, Helvetica, Arial, sans-serif; margin: 0; padding: 12px; max-width: 680px; margin-inline: auto; color: #202124; }
-  h2 { font-size: 20px; margin: 0; }
-  h3 { font-size: 15px; color: #5f6368; margin: 18px 0 6px; }
-  label { display: block; font-size: 14px; color: #5f6368; margin-top: 10px; }
-  input, select, button { font-size: 17px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; width: 100%; margin: 4px 0; background: #fff; }
-  button { background: #1a73e8; color: #fff; border: 0; cursor: pointer; }
-  button.sec { background: #f1f3f4; color: #202124; }
-  button.rojo { background: #d93025; }
-  button.chico { width: auto; padding: 8px 12px; font-size: 15px; margin: 0; }
-  button:disabled, select:disabled { opacity: .6; }
-  .cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-  .tabs button { background: #f1f3f4; color: #202124; }
-  .tabs button.sel { background: #1a73e8; color: #fff; }
-  .fila { display: flex; gap: 6px; align-items: center; }
-  .fila input { flex: 1; width: auto; }
-  .tarjeta { display: flex; align-items: center; gap: 8px; background: #f1f3f4; border-radius: 10px; padding: 10px; margin: 6px 0; }
-  .tarjeta .txt { flex: 1; line-height: 1.45; }
-  .acciones { display: flex; flex-direction: column; gap: 6px; }
-  .hoy { margin-top: 6px; font-size: 14px; background: #fef7e0; border-radius: 8px; padding: 6px 8px; }
-  .encargado { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 14px; }
-  .ayuda { font-size: 13px; color: #5f6368; margin: 2px 0 0; line-height: 1.4; }
-  .vacio { color: #5f6368; font-size: 15px; }
-  #error { color: #d93025; }
-  #mapaRuta { height: 45vh; border-radius: 10px; margin: 6px 0; }
-  .parada span { flex: 1; }
-  .tabs button { font-size: 14px; padding: 10px 2px; }
-  #mapaBuses { height: 55vh; border-radius: 10px; margin: 6px 0; }
-  #infoBus { background: #fef7e0; border: 2px solid #e8710a; border-radius: 12px; padding: 12px; margin: 6px 0; line-height: 1.5; }
-  .vivo { cursor: pointer; }
-  .tiempos { display: flex; gap: 8px; margin: 8px 0 4px; }
-  .tiempos div { flex: 1; background: #fff; border-radius: 10px; padding: 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-  .tiempos small { display: block; color: #5f6368; }
-  .tiempos b { font-size: 18px; }
-  .barra { height: 8px; background: #dadce0; border-radius: 4px; overflow: hidden; margin: 4px 0 8px; }
-  .barra i { display: block; height: 100%; background: #e8710a; }
-  #cerrarBus { float: right; width: auto; background: #e8710a; padding: 4px 12px; margin: 0 0 4px 8px; }
-  .num-bus { background: #1a73e8; color: #fff; border: 2px solid #fff; border-radius: 14px; font-weight: bold; font-size: 14px;
-             text-align: center; line-height: 24px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
-  .num-bus.sel { background: #e8710a; }
-  .salida { background: #f1f3f4; border-radius: 10px; padding: 8px; margin: 8px 0; }
-  .salida label { margin-top: 6px; }
-  .dias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .dias label { display: flex; align-items: center; gap: 4px; margin: 0; padding: 8px 10px; background: #fff; border-radius: 8px; font-size: 15px; color: #202124; }
-  .dias input { width: auto; margin: 0; }
-  .tabs { flex-wrap: wrap; }
-  .tabs button { flex: 1 1 30%; }
-  .cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
-  .cal-cab button { width: auto; padding: 8px 18px; margin: 0; }
-  .cal-cab b { font-size: 18px; text-transform: capitalize; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-  .cal-grid .dow { text-align: center; font-size: 12px; color: #5f6368; padding: 2px 0; }
-  .cal-grid button.dia { background: #f1f3f4; color: #202124; padding: 4px 0; margin: 0; font-size: 15px; min-height: 52px;
-                         border-radius: 8px; border: 2px solid transparent; display: flex; flex-direction: column;
-                         align-items: center; justify-content: center; gap: 2px; }
-  .cal-grid button.dia small { font-size: 11px; color: #1a73e8; font-weight: bold; }
-  .cal-grid button.dia.hoy { border-color: #e8710a; }
-  .cal-grid button.dia.sel { background: #1a73e8; color: #fff; }
-  .cal-grid button.dia.sel small { color: #fff; }
-  .fila select { flex: 1; width: auto; }
-  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .modal .caja { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; }
-  .modal .caja h3 { margin: 0 0 6px; color: #202124; font-size: 18px; }
-  .modal .caja p { margin: 0 0 8px; line-height: 1.4; }
-  .oculto { display: none !important; }
-  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #202124; color: #fff;
-           padding: 12px 16px; border-radius: 10px; z-index: 10; max-width: 92%; font-size: 15px; }
+:root{--ink:#13203a;--mut:#5b667a;--line:#dde3ec;--bg:#f2f5f9;--card:#fff;--pri:#2347c5;--pri-d:#1a38a0;--acc:#f26b1d;--accbg:#fff1e5;--ok:#177a4b;--okbg:#e2f4ea;--bad:#c93030;--soft:#e7ecf4;--sign:#0f1a30;--amber:#ffb347;--f:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--fd:'Bricolage Grotesque','Figtree',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--f);color:var(--ink);background:var(--bg);line-height:1.45;-webkit-font-smoothing:antialiased}
+h2,h3{font-family:var(--fd);letter-spacing:-.01em}
+h2{font-size:22px;margin:0;font-weight:700}
+h3{font-size:14px;font-weight:600;color:var(--mut);margin:20px 0 6px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-top:12px}
+input,select,button{font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);width:100%;margin:4px 0;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(35,71,197,.18)}
+button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:var(--pri-d)}button:active{transform:scale(.98)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.sec{background:var(--soft);color:var(--ink)}button.sec:hover{background:#d9e1ee}
+button.rojo{background:var(--bad)}button.rojo:hover{background:#a82424}
+button.gris{background:#4a5568}
+button.chico{width:auto;padding:8px 14px;font-size:14px;margin:0}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.fila{display:flex;gap:8px;align-items:center}
+.oculto{display:none!important}
+#error{color:var(--bad);font-size:14px;margin:8px 0 0}
+.tiempos{display:flex;gap:8px;margin:10px 0 4px}
+.tiempos div{flex:1;background:#fff;border-radius:12px;padding:10px 8px;text-align:center;box-shadow:0 1px 3px rgba(19,32,58,.12)}
+.tiempos small{display:block;color:var(--mut);font-size:12px}
+.tiempos b{font-family:var(--fd);font-size:20px}
+.barra{height:8px;background:#d5dbe6;border-radius:4px;overflow:hidden;margin:6px 0 8px}
+.barra i{display:block;height:100%;background:var(--acc);border-radius:4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--sign);color:#fff;padding:12px 18px;border-radius:12px;z-index:2000;max-width:92%;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.leaflet-container{font-family:var(--f)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.tarjeta{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 2px rgba(19,32,58,.08)}
+.tarjeta .txt{flex:1;line-height:1.5}
+.tarjeta small,.ayuda,.vacio{color:var(--mut)}
+.ayuda{font-size:13px;margin:2px 0 0}.vacio{font-size:15px}
+
+body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
+#login{max-width:400px;margin:10vh auto 0;background:var(--card);padding:26px;border-radius:20px;box-shadow:0 12px 40px rgba(19,32,58,.14)}
+#login h2{margin-bottom:12px}
+.cab{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--sign);border-radius:14px;padding:10px 12px 10px 16px;margin-bottom:12px;box-shadow:0 8px 20px rgba(15,26,48,.28)}
+.cab h2{color:var(--amber);font-size:19px}
+.cab button{background:rgba(255,255,255,.14);color:#fff}.cab button:hover{background:rgba(255,255,255,.26)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:12px}
+.tabs button{flex:1 1 auto;width:auto;margin:0;padding:10px 8px;font-size:14px;background:transparent;color:var(--mut)}
+.tabs button:hover{background:rgba(255,255,255,.6)}
+.tabs button.sel{background:#fff;color:var(--pri);box-shadow:0 1px 4px rgba(19,32,58,.16)}
+.acciones{display:flex;flex-direction:column;gap:6px}
+.hoy{margin-top:8px;font-size:14px;background:var(--accbg);border-radius:10px;padding:8px 10px}
+.encargado{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px}
+#mapaRuta,#mapaBuses{border-radius:14px;margin:8px 0;box-shadow:0 1px 3px rgba(19,32,58,.15)}
+#mapaRuta{height:45vh}#mapaBuses{height:55vh}
+.parada span{flex:1}
+#infoBus{background:var(--accbg);border:2px solid var(--acc);border-radius:16px;padding:14px;margin:8px 0;line-height:1.55}
+.vivo{cursor:pointer}.vivo:hover{box-shadow:0 0 0 2px var(--pri)}
+#cerrarBus{float:right;width:auto;background:var(--acc);padding:4px 12px;margin:0 0 4px 8px}
+.num-bus{background:var(--pri);color:#fff;border:2px solid #fff;border-radius:14px;font-weight:700;font-size:14px;text-align:center;line-height:24px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.num-bus.sel{background:var(--acc)}
+.salida{background:var(--soft);border-radius:14px;padding:10px;margin:10px 0}
+.dias{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dias label{display:flex;align-items:center;gap:4px;margin:0;padding:8px 10px;background:#fff;border-radius:10px;font-size:15px;color:var(--ink);font-weight:500}
+.dias input{width:auto;margin:0}
+.cal-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.cal-cab button{width:auto;padding:8px 18px;margin:0}
+.cal-cab b{font-family:var(--fd);font-size:20px;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid .dow{text-align:center;font-size:12px;font-weight:600;color:var(--mut);padding:2px 0}
+.cal-grid button.dia{background:#fff;color:var(--ink);padding:4px 0;margin:0;font-size:15px;min-height:52px;border-radius:10px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 1px 2px rgba(19,32,58,.08)}
+.cal-grid button.dia small{font-size:11px;color:var(--pri);font-weight:700}
+.cal-grid button.dia.hoy{border-color:var(--acc);margin:0;padding:4px 0;background:#fff}
+.cal-grid button.dia.sel{background:var(--pri);color:#fff}
+.cal-grid button.dia.sel small{color:var(--amber)}
+.modal{position:fixed;inset:0;background:rgba(15,26,48,.6);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .caja{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal .caja h3{margin:0 0 8px;color:var(--ink);font-size:19px}
+.modal .caja p{margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -1104,9 +1111,9 @@
     if (!mapa) return;
     capa.clearLayers();
     const pts = paradasForm.map(function (p) { return [p.lat, p.lng]; });
-    L.polyline(pts, { color: '#e8710a', dashArray: '6' }).addTo(capa);
+    L.polyline(pts, { color: '#f26b1d', dashArray: '6' }).addTo(capa);
     paradasForm.forEach(function (p, i) {
-      L.circleMarker([p.lat, p.lng], { radius: 7, color: '#e8710a' }).bindTooltip(esc((i + 1) + '. ' + p.nombre)).addTo(capa);
+      L.circleMarker([p.lat, p.lng], { radius: 7, color: '#f26b1d' }).bindTooltip(esc((i + 1) + '. ' + p.nombre)).addTo(capa);
     });
     if (encuadrar && pts.length) { mapa.fitBounds(pts, { maxZoom: 12, padding: [30, 30] }); }
   }
@@ -1255,9 +1262,9 @@
       capaNueva.grupo = grupo;
       capaNueva.geo = g;
       capaNueva.hecha = L.polyline([], { color: '#9aa0a6', weight: 5, opacity: 0.9 }).addTo(grupo);
-      capaNueva.falta = L.polyline([], { color: '#e8710a', weight: 6 }).addTo(grupo);
+      capaNueva.falta = L.polyline([], { color: '#f26b1d', weight: 6 }).addTo(grupo);
       ps.forEach(function (p) {
-        L.circleMarker([p.lat, p.lng], { radius: 6, color: '#e8710a', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+        L.circleMarker([p.lat, p.lng], { radius: 6, color: '#f26b1d', weight: 3, fillColor: '#fff', fillOpacity: 1 })
           .bindTooltip(esc(p.nombre)).addTo(grupo);
       });
       partirRuta();
@@ -1417,7 +1424,7 @@
         '📍 ' + esc(cercaDe(busSel) || 'En recorrido') + '<br>' +
         cajasViaje(b, geoDe(busSel), velocidadUsada(busSel), paradasDe(c.rutaId)) +
         '<small>Última señal hace ' + hace(b.hora) + '</small>' +
-        '<br><small><span style="color:#80868b">▬ Ya recorrió</span> · <span style="color:#e8710a">▬ Le falta</span></small>';
+        '<br><small><span style="color:#80868b">▬ Ya recorrió</span> · <span style="color:#f26b1d">▬ Le falta</span></small>';
     }
     $('infoBus').classList.toggle('oculto', !busSel);
     dibujarRuta();
