@@ -91,9 +91,10 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
     projectId: "colectivos-7caae",
     appId: "1:419518705953:web:6a20b7cc82f3b1e368ce60"
   };
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-  const auth = firebase.auth();
+  // App con nombre propio: su sesión no se mezcla con la del administrador en el mismo navegador
+  const appChofer = firebase.initializeApp(firebaseConfig, 'chofer');
+  const db = appChofer.database();
+  const auth = appChofer.auth();
 
   const $ = function (id) { return document.getElementById(id); };
   function esc(t) {
@@ -166,6 +167,11 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
       if (!datosBus) { throw new Error('No se encontraron los datos del colectivo'); }
       mostrarPanel();
     }).catch(function (e) {
+      // Solo se cierra la sesión si la cuenta no sirve; un corte de internet no te saca
+      if (e.message && e.message.indexOf('asignado') < 0 && e.message.indexOf('No se encontraron') < 0) {
+        $('error').textContent = 'No se pudo cargar tu colectivo. Revisá la conexión';
+        return;
+      }
       $('error').textContent = e.message;
       auth.signOut();
     });

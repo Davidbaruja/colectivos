@@ -241,9 +241,10 @@ body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
     projectId: "colectivos-7caae",
     appId: "1:419518705953:web:6a20b7cc82f3b1e368ce60"
   };
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-  const auth = firebase.auth();
+  // App con nombre propio: su sesión no se mezcla con la del chofer en el mismo navegador
+  const appAdmin = firebase.initializeApp(firebaseConfig, 'admin');
+  const db = appAdmin.database();
+  const auth = appAdmin.auth();
   // Segunda conexión, solo para crear cuentas sin cerrar la sesión del administrador
   const auth2 = firebase.initializeApp(firebaseConfig, 'secundaria').auth();
 
