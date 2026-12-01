@@ -151,9 +151,13 @@ html,body{height:100%}
   function estaActivo(id) { const b = buses[id]; return !!(b && Date.now() - b.hora < MAX_SIN_SENAL); }
   function activos() { return Object.keys(buses).filter(estaActivo); }
 
+  // "Asunción (Terminal de ómnibus)" y "Asunción" son la misma ciudad
+  function baseNombre(t) { return norm(String(t || '').replace(/\(.*?\)/g, '')); }
   function indice(rid, nombre) {
-    const q = norm(nombre);
-    return paradasDe(rid).findIndex(function (s) { return norm(s.nombre).indexOf(q) >= 0; });
+    const q = norm(nombre), qb = baseNombre(nombre);
+    return paradasDe(rid).findIndex(function (s) {
+      return norm(s.nombre).indexOf(q) >= 0 || (qb && baseNombre(s.nombre) === qb);
+    });
   }
 
   function paradaCercana(rid, p) {
@@ -792,10 +796,16 @@ html,body{height:100%}
   }
 
   // ----- Buscador -----
+  const CIUDADES_EXTRA = ['San Lorenzo'];
   function llenarParadas() {
     const nombres = {};
     Object.keys(rutas).forEach(function (rid) {
       paradasDe(rid).forEach(function (p) { nombres[p.nombre] = true; });
+    });
+    // Ciudades que no son paradas pero se pueden buscar (se ubican en el mapa)
+    CIUDADES_EXTRA.forEach(function (c) {
+      const ya = Object.keys(nombres).some(function (n) { return baseNombre(n) === norm(c); });
+      if (!ya) { nombres[c] = true; }
     });
     $('listaParadas').innerHTML = Object.keys(nombres).map(function (n) {
       return '<option value="' + esc(n) + '">';
@@ -827,7 +837,7 @@ html,body{height:100%}
     if (i >= 0) return enRuta(g, paradasDe(rid)[i], distanciaM).km;
     if (!pt) return -1;
     const r = enRuta(g, pt, distanciaM);
-    return r.lejos <= 6 ? r.km : -1;
+    return r.lejos <= 12 ? r.km : -1;
   }
   function buscar() {
     const d = $('desde').value, h = $('hasta').value, n = ++busq;
