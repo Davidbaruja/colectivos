@@ -182,6 +182,7 @@ html,body{height:100%}
       const rid = filtro.rutas[0];
       const i = indice(rid, filtro.desde);
       if (i >= 0) return paradasDe(rid)[i];
+      if (filtro.dPt) return filtro.dPt;
     }
     return null;
   }
@@ -801,21 +802,58 @@ html,body{height:100%}
     }).join('');
   }
 
+  // Ciudades que no son paradas de la ruta (ej: Carapeguá) se ubican en el mapa y se comparan con el recorrido
+  const geoTxt = {};
+  let busq = 0;
+  function paradaPorNombre(t) {
+    const q = norm(t); let r = null;
+    Object.keys(rutas).forEach(function (rid) { paradasDe(rid).forEach(function (p) { if (!r && norm(p.nombre).indexOf(q) >= 0) { r = p; } }); });
+    return r;
+  }
+  function puntoDeTexto(t) {
+    t = t.trim();
+    if (!t) return Promise.resolve(null);
+    const p = paradaPorNombre(t);
+    if (p) return Promise.resolve({ lat: p.lat, lng: p.lng });
+    const k = norm(t);
+    if (geoTxt[k] !== undefined) return Promise.resolve(geoTxt[k]);
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=py&limit=1&accept-language=es&q=' + encodeURIComponent(t))
+      .then(function (r) { return r.json(); })
+      .then(function (l) { return (geoTxt[k] = l[0] ? { lat: Number(l[0].lat), lng: Number(l[0].lon) } : null); })
+      .catch(function () { return null; });
+  }
+  function posEnRuta(rid, t, pt, g) {
+    const i = indice(rid, t);
+    if (i >= 0) return enRuta(g, paradasDe(rid)[i], distanciaM).km;
+    if (!pt) return -1;
+    const r = enRuta(g, pt, distanciaM);
+    return r.lejos <= 6 ? r.km : -1;
+  }
   function buscar() {
-    const d = $('desde').value, h = $('hasta').value;
+    const d = $('desde').value, h = $('hasta').value, n = ++busq;
     if (!d.trim() && !h.trim()) { limpiar(); return; }
-    const ok = Object.keys(rutas).filter(function (rid) {
-      const a = d.trim() ? indice(rid, d) : 0;
-      const b = h.trim() ? indice(rid, h) : paradasDe(rid).length - 1;
-      return a >= 0 && b >= 0 && a < b;
+    $('tituloRes').classList.remove('oculto');
+    $('resultados').innerHTML = '<p class="vacio">Buscando...</p>';
+    Promise.all([puntoDeTexto(d), puntoDeTexto(h)]).then(function (pts) {
+      return Promise.all(Object.keys(rutas).map(function (rid) {
+        return obtenerGeometria(rid).then(function (g) {
+          if (!g || g.length < 2) return null;
+          const a = d.trim() ? posEnRuta(rid, d, pts[0], g) : 0;
+          const b = h.trim() ? posEnRuta(rid, h, pts[1], g) : Infinity;
+          return (a >= 0 && b >= 0 && a < b) ? rid : null;
+        });
+      })).then(function (r) { return { pts: pts, ok: r.filter(Boolean) }; });
+    }).then(function (x) {
+      if (n !== busq) return;
+      filtro = { desde: d, hasta: h, rutas: x.ok, dPt: x.pts[0] };
+      if (seleccionado && !visibleEnMapa(seleccionado)) { seleccionado = null; borrarRuta(); }
+      actualizarMarcadores();
+      render();
     });
-    filtro = { desde: d, hasta: h, rutas: ok };
-    if (seleccionado && !visibleEnMapa(seleccionado)) { seleccionado = null; borrarRuta(); }
-    actualizarMarcadores();
-    render();
   }
 
   function limpiar() {
+    busq++;
     $('desde').value = ''; $('hasta').value = '';
     filtro = null;
     actualizarMarcadores();
