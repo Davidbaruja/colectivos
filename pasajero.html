@@ -77,6 +77,11 @@ html,body{height:100%}
 .prox-num{flex:none;min-width:104px;text-align:center;background:var(--sign);color:var(--amber);font-family:var(--fd);font-weight:700;font-size:30px;line-height:1.1;padding:12px 10px;border-radius:12px}
 .prox-txt{line-height:1.45}.prox-txt small{color:rgba(255,255,255,.85);font-size:13px}
 .prox-pie{margin-top:10px;font-size:13px;font-weight:600;color:var(--amber)}
+.fav{margin:6px 0}
+.fav .ir{flex:1;text-align:left;background:#fff;color:var(--ink);border:1.5px solid var(--line);margin:0}
+.fav .ir:hover{background:#eef2fc}
+.fav .x{width:auto;background:var(--soft);color:var(--mut);padding:10px 14px;margin:0}
+#detalle>button[data-compartir]{margin-top:8px}
 </style>
 </head>
 <body>
@@ -93,13 +98,15 @@ html,body{height:100%}
       <button id="btnLimpiar" class="sec">Limpiar</button>
     </div>
     <button id="btnUbic" class="sec">📍 Usar mi ubicación</button>
+    <button id="btnFav" class="sec oculto">⭐ Guardar este trayecto</button>
+    <div id="favoritos"></div>
 
     <h3 id="tituloRes" class="oculto">Resultados</h3>
     <div id="resultados"></div>
 
     <h3 id="contador">Cargando...</h3>
     <div id="empresas"></div>
-    <p class="vacio" style="text-align:center;font-size:11px">versión 5</p>
+    <p class="vacio" style="text-align:center;font-size:11px">versión 6</p>
   </div>
   <div id="mapa"></div>
 </div>
@@ -712,6 +719,7 @@ html,body{height:100%}
         (horarioCambiado(id) ? '<br><small>🕒 El chofer cambió el horario de hoy</small>'
           : (c.horarioFijo ? '<br><small>📌 Horario fijo</small>' : ''));
     }
+    h += '<button class="sec" data-compartir="' + esc(id) + '">🔗 Compartir este colectivo</button>';
     box.innerHTML = h;
     box.classList.remove('oculto');
     actualizarSenal();
@@ -876,6 +884,7 @@ html,body{height:100%}
       if (seleccionado && !visibleEnMapa(seleccionado)) { seleccionado = null; borrarRuta(); }
       actualizarMarcadores();
       render();
+      pintarFavs();
     });
   }
 
@@ -885,6 +894,7 @@ html,body{height:100%}
     filtro = null;
     actualizarMarcadores();
     render();
+    pintarFavs();
   }
 
   $('btnBuscar').onclick = buscar;
@@ -1074,13 +1084,67 @@ html,body{height:100%}
   }
 
   // ----- Escuchar Firebase en tiempo real -----
+  // ----- Trayectos favoritos -----
+  let favs = [];
+  try { favs = JSON.parse(localStorage.getItem('favs') || '[]'); } catch (e) { favs = []; }
+  if (!Array.isArray(favs)) { favs = []; }
+  let autoFav = !/^#bus=/.test(location.hash);
+  function guardarFavs() { try { localStorage.setItem('favs', JSON.stringify(favs)); } catch (e) {} }
+  function claveFav(d, h) { return norm(d) + '>' + norm(h); }
+  function pintarFavs() {
+    $('favoritos').innerHTML = favs.map(function (f, i) {
+      return '<div class="fila fav"><button class="ir" data-fav="' + i + '">⭐ ' + esc(f.desde) + ' → ' + esc(f.hasta) + '</button>' +
+        '<button class="x" data-quitar-fav="' + i + '" aria-label="Quitar favorito">✕</button></div>';
+    }).join('');
+    const ok = filtro && filtro.desde.trim() && filtro.hasta.trim() &&
+      !favs.some(function (f) { return claveFav(f.desde, f.hasta) === claveFav(filtro.desde, filtro.hasta); });
+    $('btnFav').classList.toggle('oculto', !ok);
+  }
+  $('btnFav').onclick = function () {
+    if (!filtro) return;
+    favs.unshift({ desde: filtro.desde.trim(), hasta: filtro.hasta.trim() });
+    favs = favs.slice(0, 5);
+    guardarFavs(); pintarFavs();
+    mostrarToast('⭐ Trayecto guardado');
+  };
+  $('favoritos').addEventListener('click', function (e) {
+    const q = e.target.closest('[data-quitar-fav]');
+    if (q) { favs.splice(Number(q.dataset.quitarFav), 1); guardarFavs(); pintarFavs(); return; }
+    const b = e.target.closest('[data-fav]');
+    if (b) { const f = favs[Number(b.dataset.fav)]; $('desde').value = f.desde; $('hasta').value = f.hasta; buscar(); }
+  });
+  // Al abrir la app, busca solo el trayecto favorito más reciente
+  function abrirFavorito() {
+    if (!autoFav || filtro || !favs.length || !Object.keys(rutas).length || $('desde').value || $('hasta').value) return;
+    autoFav = false;
+    $('desde').value = favs[0].desde; $('hasta').value = favs[0].hasta;
+    buscar();
+  }
+  pintarFavs();
+
+  // ----- Compartir un colectivo (enlace que lo abre en el mapa) -----
+  let busPend = (location.hash.match(/^#bus=(.+)$/) || [])[1];
+  if (busPend) { try { busPend = decodeURIComponent(busPend); } catch (e) {} }
+  $('detalle').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-compartir]');
+    if (!b) return;
+    const id = b.dataset.compartir, c = colectivos[id] || {};
+    const url = location.origin + location.pathname + '#bus=' + encodeURIComponent(id);
+    if (navigator.share) {
+      navigator.share({ title: 'Colectivo N° ' + c.numero, text: 'Seguí el colectivo N° ' + c.numero + ' en vivo', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { mostrarToast('🔗 Enlace copiado'); }, function () { mostrarToast(url, 9000); });
+    } else { mostrarToast(url, 9000); }
+  });
+
   db.ref('empresas').on('value', function (s) { empresas = s.val() || {}; render(); });
-  db.ref('rutas').on('value', function (s) { rutas = s.val() || {}; llenarParadas(); render(); });
+  db.ref('rutas').on('value', function (s) { rutas = s.val() || {}; llenarParadas(); render(); abrirFavorito(); });
   db.ref('colectivos').on('value', function (s) {
     colectivos = s.val() || {};
     actualizarMarcadores();
     revisarSalidas();
     render();
+    if (busPend && colectivos[busPend]) { const x = busPend; busPend = null; seleccionado = null; seleccionar(x); }
   });
   let primeraSalidas = true;
   db.ref('salidasHoy').on('value', function (s) {

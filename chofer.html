@@ -54,6 +54,7 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
 #btn{padding:17px;font-size:19px;border-radius:14px;margin:10px 0 4px}
 #info{color:var(--mut);font-size:14px;margin:6px 0}
 #mapa{height:40vh;margin:10px 0 14px;border-radius:16px;box-shadow:0 1px 3px rgba(19,32,58,.18)}
+#alertaSenal{background:var(--bad);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600;margin:8px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -78,6 +79,7 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
   <div id="estadoHorario"></div>
 
   <button id="btn">Iniciar recorrido</button>
+  <div id="alertaSenal" class="oculto" role="alert"></div>
   <p id="info"></p>
   <div id="mapa"></div>
   <button id="btnSalir" class="rojo">Cerrar sesión</button>
@@ -308,6 +310,7 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
         const v = s.val();
         if (v && v.inicio && v.salida === h && Date.now() - v.hora < 60 * 60 * 1000) { inicio = v.inicio; }
       }).catch(function () {});
+      ultimoGps = Date.now(); errorGps = '';
       $('info').textContent = 'Buscando ubicación...';
       watchId = navigator.geolocation.watchPosition(mostrar, error, { enableHighAccuracy: true });
       this.textContent = 'Terminar recorrido';
@@ -324,6 +327,7 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     ultima = null; rumbo = null; lugar = ''; ultGeo = null;
     soltarPantalla();
+    ultimoGps = 0; errorGps = ''; revisarSenal();
     if (marcador) { mapa.removeLayer(marcador); marcador = null; }
     $('btn').textContent = 'Iniciar recorrido';
     $('btn').classList.remove('rojo');
@@ -372,6 +376,7 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
     const actual = { lat: lat, lng: lng };
+    ultimoGps = Date.now(); errorGps = '';
     actualizarLugar(lat, lng);
 
     // Dirección: primero la del celular; si no hay, la calculamos con el punto anterior
@@ -408,7 +413,29 @@ body{max-width:560px;margin:0 auto;padding:16px 16px 40px}
     }
   }
 
-  function error(e) { $('info').textContent = 'Error: ' + e.message; }
+  function error(e) {
+    $('info').textContent = 'Error: ' + e.message;
+    errorGps = e.code === 1 ? 'Permiso de ubicación denegado. Activalo en los ajustes del navegador.' : 'No se puede obtener tu ubicación. Revisá que el GPS esté activado.';
+    revisarSenal();
+  }
+
+  // ----- Aviso de pérdida de señal -----
+  let conectado = true, ultimoGps = 0, errorGps = '';
+  db.ref('.info/connected').on('value', function (s) { conectado = s.val() === true; revisarSenal(); });
+  function revisarSenal() {
+    const el = $('alertaSenal');
+    let t = '';
+    if (watchId !== null) {
+      if (!conectado) { t = '📵 Sin internet: los pasajeros no te ven. Se retoma solo cuando vuelva la señal.'; }
+      else if (errorGps) { t = '📍 ' + errorGps; }
+      else if (ultimoGps && Date.now() - ultimoGps > 30000) {
+        t = '📡 Sin señal de GPS hace ' + Math.round((Date.now() - ultimoGps) / 1000) + ' s. Los pasajeros ven tu última posición.';
+      }
+    }
+    el.textContent = t;
+    el.classList.toggle('oculto', !t);
+  }
+  setInterval(revisarSenal, 3000);
 
   actualizarControles();
 </script>

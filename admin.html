@@ -85,6 +85,12 @@ body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
 .modal .caja{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .modal .caja h3{margin:0 0 8px;color:var(--ink);font-size:19px}
 .modal .caja p{margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stats div{background:#fff;border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 1px 2px rgba(19,32,58,.08)}
+.stats b{display:block;font-family:var(--fd);font-size:26px;line-height:1.1}
+.stats small{color:var(--mut);font-size:12px}
+.stats .mal{background:#fdeaea}.stats .mal b{color:var(--bad)}
+.alerta{background:#fdeaea;color:#7a1b1b;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:14px;font-weight:500}
 </style>
 </head>
 <body>
@@ -112,6 +118,7 @@ body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
   </div>
 
   <div id="vistaCol">
+    <div id="resumen"></div>
     <button id="btnNuevoCol">+ Nuevo colectivo</button>
     <div id="listaCol"></div>
   </div>
@@ -435,6 +442,7 @@ body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
   function pintar() {
     $('titulo').textContent = '⚙️ ' + (esGeneral ? 'Administración general'
       : (empresas[miEmpresa] ? empresas[miEmpresa].nombre : 'Administración'));
+    pintarResumen();
     pintarColectivos();
     pintarRutas();
     pintarMapa(false);
@@ -1463,6 +1471,35 @@ body{padding:14px 14px 48px;max-width:720px;margin-inline:auto}
     const f = e.target.closest('[data-vivo]');
     if (f) { elegirBus(f.dataset.vivo); }
   });
+  // ----- Resumen del día y alertas -----
+  function pintarResumen() {
+    if (!$('resumen')) return;
+    const hoy = fechaHoy(), n = new Date(), ahora = n.getHours() * 60 + n.getMinutes();
+    let activos = 0, salidas = 0;
+    const al = [];
+    misColectivos().forEach(function (id) {
+      const c = colectivos[id], b = buses[id];
+      const lista = salidasLista(c).filter(function (s) { return aplicaDia(s, hoy); });
+      salidas += lista.length;
+      const edad = b ? Date.now() - b.hora : null;
+      if (b && edad < MAX_SIN_SENAL) { activos++; }
+      if (b && edad > 120000 && edad < 3600000) { al.push('N° ' + c.numero + ': sin señal hace ' + Math.round(edad / 60000) + ' min'); }
+      if (!b) {
+        const o = salidasHoy[id];
+        const horas = (o && o.fecha === hoy) ? [o.hora] : lista.map(function (s) { return s.hora; });
+        horas.forEach(function (hh) {
+          const tarde = ahora - (Number(hh.slice(0, 2)) * 60 + Number(hh.slice(3, 5)));
+          if (tarde >= 5 && tarde <= 45) { al.push('N° ' + c.numero + ': debía salir a las ' + hh + ' (hace ' + tarde + ' min) y no inició'); }
+        });
+      }
+    });
+    $('resumen').innerHTML = '<div class="stats"><div><b>' + activos + '</b><small>en recorrido</small></div>' +
+      '<div><b>' + salidas + '</b><small>salidas hoy</small></div>' +
+      '<div class="' + (al.length ? 'mal' : '') + '"><b>' + al.length + '</b><small>alertas</small></div></div>' +
+      al.map(function (t) { return '<div class="alerta">⚠️ ' + esc(t) + '</div>'; }).join('');
+  }
+  setInterval(pintarResumen, 30000);
+
   // Actualiza la antigüedad de la señal y quita los que dejaron de transmitir
   setInterval(function () { pintarMapa(false); }, 5000);
 </script>
