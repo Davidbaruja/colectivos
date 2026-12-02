@@ -140,6 +140,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   const appChofer = firebase.initializeApp(firebaseConfig, 'chofer');
   const db = appChofer.database();
   const auth = appChofer.auth();
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
 
   const $ = function (id) { return document.getElementById(id); };
   function esc(t) {
@@ -233,6 +234,12 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       '<p>Guarda: ' + esc(datosBus.guarda) + '</p></div>';
     mapa.invalidateSize();
     escucharHorario();
+    const rec = leerRecorrido();
+    if (rec && watchId === null) {
+      $('hora').value = rec.salida;
+      inicio = rec.inicio;
+      empezarGps();
+    }
   }
 
   function mostrarLogin() {
@@ -337,29 +344,62 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   }
   // El navegador la suelta si cambiás de app; al volver, se pide de nuevo
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && watchId !== null) { mantenerPantalla(); }
+    if (document.visibilityState === 'visible' && watchId !== null) {
+      mantenerPantalla();
+      navigator.geolocation.clearWatch(watchId);
+      watchId = navigator.geolocation.watchPosition(mostrar, error, { enableHighAccuracy: true });
+    }
   });
 
   // ----- Recorrido -----
+  // Recorrido guardado en el celular (sobrevive a recargas y a salir del sitio)
+  const CLAVE_REC = 'recorridoActivo';
+  const MAX_REC = 12 * 60 * 60 * 1000;
+  function guardarRecorrido() {
+    try { localStorage.setItem(CLAVE_REC, JSON.stringify({ busId: busId, inicio: inicio, salida: $('hora').value })); } catch (e) {}
+  }
+  function borrarRecorrido() {
+    try { localStorage.removeItem(CLAVE_REC); } catch (e) {}
+  }
+  function leerRecorrido() {
+    try {
+      const r = JSON.parse(localStorage.getItem(CLAVE_REC) || 'null');
+      return (r && r.busId === busId && r.inicio && Date.now() - r.inicio < MAX_REC) ? r : null;
+    } catch (e) { return null; }
+  }
+
+  function empezarGps() {
+    ultimoGps = Date.now(); errorGps = '';
+    $('info').textContent = 'Buscando ubicación...';
+    watchId = navigator.geolocation.watchPosition(mostrar, error, { enableHighAccuracy: true });
+    $('btn').textContent = 'Terminar recorrido';
+    $('btn').classList.add('rojo');
+    mantenerPantalla();
+    actualizarControles();
+  }
+
+  function iniciarRecorrido(h) {
+    const previo = leerRecorrido();
+    if (previo && previo.salida === h) {
+      inicio = previo.inicio; guardarRecorrido(); empezarGps(); return;
+    }
+    inicio = Date.now();
+    db.ref('buses/' + busId).once('value').then(function (s) {
+      const v = s.val();
+      if (v && v.inicio && v.salida === h && Date.now() - v.hora < 60 * 60 * 1000) { inicio = v.inicio; }
+    }).catch(function () {}).then(function () {
+      if (watchId !== null) return;
+      guardarRecorrido(); empezarGps();
+    });
+  }
+
   $('btn').onclick = function () {
     if (watchId === null) {
       const h = $('hora').value;
       if (!h) { $('info').textContent = 'Elegí la hora de salida primero'; return; }
       // La hora con la que sale también queda publicada para los pasajeros
       db.ref('salidasHoy/' + busId).set({ hora: h, fecha: fechaHoy() }).catch(function () {});
-      // Si la página se recargó en pleno viaje, se conserva la hora de inicio
-      inicio = Date.now();
-      db.ref('buses/' + busId).once('value').then(function (s) {
-        const v = s.val();
-        if (v && v.inicio && v.salida === h && Date.now() - v.hora < 60 * 60 * 1000) { inicio = v.inicio; }
-      }).catch(function () {});
-      ultimoGps = Date.now(); errorGps = '';
-      $('info').textContent = 'Buscando ubicación...';
-      watchId = navigator.geolocation.watchPosition(mostrar, error, { enableHighAccuracy: true });
-      this.textContent = 'Terminar recorrido';
-      this.classList.add('rojo');
-      mantenerPantalla();
-      actualizarControles();
+      iniciarRecorrido(h);
     } else {
       detener(true);
     }
@@ -367,6 +407,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 
   function detener(borrar) {
     const estabaEnRecorrido = watchId !== null;
+    if (borrar) { borrarRecorrido(); }
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     ultima = null; rumbo = null; lugar = ''; ultGeo = null;
     soltarPantalla();
