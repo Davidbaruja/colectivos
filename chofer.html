@@ -74,7 +74,11 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 .telemetria b{display:block;font-family:var(--fd);font-size:16px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .telemetria .mal{border-bottom-color:var(--bad);background:var(--badbg)}
 #info{color:var(--mut);font-size:14px;margin:8px 2px;min-height:1em}
-#mapa{height:40vh;margin:10px 0 16px;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid #fff}
+#mapaWrap{position:relative;margin:10px 0 16px}
+#mapa{height:40vh;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid #fff}
+.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:36px;padding:6px 13px;font-size:13px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:var(--sh2);border:1.5px solid rgba(17,29,56,.1);margin:0}
+.mapa-capa:hover{background:var(--pribg);color:var(--pri)}
+.mapa-capa.sat{background:var(--sign);color:var(--amber);border-color:rgba(255,255,255,.2)}
 #alertaSenal{position:sticky;top:8px;z-index:10;background:var(--bad);color:#fff;border-radius:var(--r1);padding:13px 16px;font-weight:600;margin:8px 0;line-height:1.4;box-shadow:var(--sh2)}
 #btnSalir{background:transparent;color:var(--bad);border:1.5px solid #efc3c3;margin-top:8px;box-shadow:none}
 #btnSalir:hover{background:var(--badbg)}
@@ -110,8 +114,9 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   <button id="btn">Iniciar recorrido</button>
   <div id="alertaSenal" class="oculto" role="alert"></div>
   <div id="telemetria" class="telemetria oculto"></div>
+  <button id="btnCompartirViaje" class="sec oculto" type="button">🔗 Compartir mi viaje en vivo</button>
   <p id="info"></p>
-  <div id="mapa"></div>
+  <div id="mapaWrap"><div id="mapa"></div><button id="btnCapaMapa" class="mapa-capa" type="button">🛰️ Satélite</button></div>
   <button id="btnSalir" class="rojo">Cerrar sesión</button>
 </div>
 
@@ -156,9 +161,41 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   })();
 
   const mapa = L.map('mapa').setView([-25.7, -57.2], 10);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const capaOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap'
-  }).addTo(mapa);
+  });
+  const capaSat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: '© Esri'
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, pane: 'tilePane'
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, pane: 'tilePane'
+    })
+  ]);
+  let modoSat = false;
+  try { modoSat = localStorage.getItem('capaMapa') === 'sat'; } catch (e) {}
+  function aplicarCapaMapa() {
+    if (modoSat) {
+      mapa.removeLayer(capaOsm);
+      capaSat.addTo(mapa);
+      $('btnCapaMapa').textContent = '🗺️ Mapa';
+      $('btnCapaMapa').classList.add('sat');
+    } else {
+      mapa.removeLayer(capaSat);
+      capaOsm.addTo(mapa);
+      $('btnCapaMapa').textContent = '🛰️ Satélite';
+      $('btnCapaMapa').classList.remove('sat');
+    }
+  }
+  aplicarCapaMapa();
+  $('btnCapaMapa').onclick = function () {
+    modoSat = !modoSat;
+    try { localStorage.setItem('capaMapa', modoSat ? 'sat' : 'osm'); } catch (e) {}
+    aplicarCapaMapa();
+  };
 
   let inicio = null;
   let busId = null, datosBus = null, watchId = null, marcador = null, ultima = null, rumbo = null;
@@ -168,7 +205,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   let guardando = false;
   let wakeLock = null;
   let lugar = '', ultGeo = null, buscandoLugar = false;
-  let ultimaPrecision = null, ultimoEnvioOk = true;
+  let ultimaPrecision = null, ultimoEnvioOk = true, velActual = null, ultVelPos = null;
 
   function iconoChofer(r) {
     const rot = (r == null || isNaN(r)) ? 0 : r;
@@ -392,9 +429,28 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     $('btnActualizar').disabled = enRecorrido || guardando;
     $('btnQuitar').disabled = enRecorrido || guardando;
     $('telemetria').classList.toggle('oculto', !enRecorrido);
+    $('btnCompartirViaje').classList.toggle('oculto', !busId);
     pintarRapidos();
     pintarTelemetria();
   }
+
+  $('btnCompartirViaje').onclick = function () {
+    if (!busId) return;
+    const base = location.href.replace(/[^/]*([?#].*)?$/, '');
+    const url = base + 'pasajero.html#bus=' + encodeURIComponent(busId);
+    const num = (datosBus && datosBus.numero) || '';
+    if (navigator.share) {
+      navigator.share({ title: 'Colectivo N° ' + num, text: 'Seguí el colectivo N° ' + num + ' en vivo', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        $('info').textContent = '🔗 Enlace copiado para compartir con pasajeros';
+      }, function () {
+        $('info').textContent = url;
+      });
+    } else {
+      $('info').textContent = url;
+    }
+  };
 
   function pintarTelemetria() {
     if (watchId === null) return;
@@ -513,7 +569,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     const estabaEnRecorrido = watchId !== null;
     if (forzarLocal) { borrarRecorrido(); }
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
-    ultima = null; rumbo = null; lugar = ''; ultGeo = null; ultimaPrecision = null;
+    ultima = null; rumbo = null; lugar = ''; ultGeo = null; ultimaPrecision = null; velActual = null; ultVelPos = null;
     soltarPantalla();
     ultimoGps = 0; errorGps = ''; revisarSenal();
     if (marcador) { mapa.removeLayer(marcador); marcador = null; }
@@ -553,8 +609,8 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       .then(function (r) { return r.json(); })
       .then(function (j) {
         const a = (j && j.address) || {};
-        const n = a.city || a.town || a.village || a.municipality || a.suburb || a.hamlet || a.neighbourhood || a.county || '';
-        if (n) { lugar = String(n).replace(/^Distrito de /i, ''); pintarTelemetria(); }
+        const n = a.village || a.town || a.city || a.suburb || a.hamlet || a.municipality || a.neighbourhood || a.county || '';
+        if (n) { lugar = String(n).replace(/^(Distrito|Municipio) de /i, ''); pintarTelemetria(); }
       })
       .catch(function () {})
       .finally(function () { buscandoLugar = false; });
@@ -564,6 +620,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     db.ref('buses/' + busId).set({
       lat: lat, lng: lng, hora: Date.now(),
       rumbo: rumbo,
+      vel: velActual,
       lugar: lugar,
       inicio: inicio,
       salida: $('hora').value,
@@ -589,9 +646,21 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
     const actual = { lat: lat, lng: lng };
-    ultimoGps = Date.now(); errorGps = '';
+    const ahora = Date.now();
+    ultimoGps = ahora; errorGps = '';
     ultimaPrecision = pos.coords.accuracy;
     actualizarLugar(lat, lng);
+
+    if (pos.coords.speed != null && !isNaN(pos.coords.speed) && pos.coords.speed >= 0) {
+      velActual = Math.round(Math.min(120, pos.coords.speed * 3.6));
+      ultVelPos = { lat: lat, lng: lng, t: ahora };
+    } else if (!ultVelPos) {
+      ultVelPos = { lat: lat, lng: lng, t: ahora };
+    } else if (ahora - ultVelPos.t >= 8000) {
+      const distKm = mapa.distance([ultVelPos.lat, ultVelPos.lng], [lat, lng]) / 1000;
+      velActual = Math.round(Math.min(120, distKm / ((ahora - ultVelPos.t) / 3600000)));
+      ultVelPos = { lat: lat, lng: lng, t: ahora };
+    }
 
     const h = pos.coords.heading;
     if (h != null && !isNaN(h) && pos.coords.speed > 1) {
@@ -604,7 +673,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       ultima = actual;
     }
 
-    $('info').textContent = 'Transmitiendo · Lat: ' + lat.toFixed(5) + ' | Lng: ' + lng.toFixed(5);
+    $('info').textContent = 'Transmitiendo' + (velActual != null ? ' · ~' + velActual + ' km/h' : '') + ' · Lat: ' + lat.toFixed(5) + ' | Lng: ' + lng.toFixed(5);
     publicarPosicion(lat, lng);
     if (!marcador) {
       marcador = L.marker([lat, lng], { icon: iconoChofer(rumbo) }).addTo(mapa);

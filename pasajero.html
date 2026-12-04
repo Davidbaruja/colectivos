@@ -69,6 +69,9 @@ html,body{height:100%}
 .mapa-ctrls{position:absolute;right:12px;bottom:18px;z-index:450;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .mapa-ctrls button{pointer-events:auto;width:auto;min-height:40px;padding:8px 14px;font-size:13px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:var(--sh2);border:1.5px solid rgba(17,29,56,.08);margin:0}
 .mapa-ctrls button:hover{background:var(--pribg);color:var(--pri)}
+.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:38px;padding:7px 14px;font-size:13px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:var(--sh2);border:1.5px solid rgba(17,29,56,.1);margin:0}
+.mapa-capa:hover{background:var(--pribg);color:var(--pri)}
+.mapa-capa.sat{background:var(--sign);color:var(--amber);border-color:rgba(255,255,255,.2)}
 
 .buscador{background:#fff;border-radius:var(--r2);padding:14px;box-shadow:var(--sh1);margin-bottom:10px}
 .tramo-box{display:flex;gap:8px;align-items:center}
@@ -155,8 +158,8 @@ html,body{height:100%}
 .parada-mia{background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:14px;text-align:center;margin:10px 0}
 .parada-mia b{display:block;font-family:var(--fd);font-size:28px;line-height:1.15;margin:2px 0}
 .parada-mia button{background:rgba(255,255,255,.2);margin-top:10px;box-shadow:none}
-.det-acciones{display:flex;gap:8px;margin-top:10px}
-.det-acciones button{flex:1;margin:0}
+.det-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.det-acciones button{flex:1 1 120px;margin:0}
 
 .proximo{background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:16px;margin:10px 0 14px;box-shadow:0 14px 28px -8px rgba(42,79,214,.5)}
 .proximo[data-ver]{cursor:pointer}
@@ -216,6 +219,7 @@ html,body{height:100%}
   </div>
   <div id="mapaWrap">
     <div id="mapa"></div>
+    <button id="btnCapaMapa" class="mapa-capa" type="button">🛰️ Satélite</button>
     <div class="mapa-ctrls">
       <button id="btnMapaTodos" type="button">🚌 Ver todos</button>
       <button id="btnMapaYo" type="button">📍 Mi ubicación</button>
@@ -246,9 +250,41 @@ html,body{height:100%}
   }
 
   const mapa = L.map('mapa').setView([-25.7, -57.2], 9);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const capaOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap'
-  }).addTo(mapa);
+  });
+  const capaSat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: '© Esri'
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, pane: 'tilePane'
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, pane: 'tilePane'
+    })
+  ]);
+  let modoSat = false;
+  try { modoSat = localStorage.getItem('capaMapa') === 'sat'; } catch (e) {}
+  function aplicarCapaMapa() {
+    if (modoSat) {
+      mapa.removeLayer(capaOsm);
+      capaSat.addTo(mapa);
+      $('btnCapaMapa').textContent = '🗺️ Mapa';
+      $('btnCapaMapa').classList.add('sat');
+    } else {
+      mapa.removeLayer(capaSat);
+      capaOsm.addTo(mapa);
+      $('btnCapaMapa').textContent = '🛰️ Satélite';
+      $('btnCapaMapa').classList.remove('sat');
+    }
+  }
+  aplicarCapaMapa();
+  $('btnCapaMapa').onclick = function () {
+    modoSat = !modoSat;
+    try { localStorage.setItem('capaMapa', modoSat ? 'sat' : 'osm'); } catch (e) {}
+    aplicarCapaMapa();
+  };
 
   // ----- Datos -----
   let empresas = {}, rutas = {}, colectivos = {}, buses = {}, salidasHoy = {};
@@ -516,13 +552,19 @@ html,body{height:100%}
     });
   }
 
+  // Velocidad real medida en los últimos 5 minutos; si recién abriste la app, usa b.vel del chofer
   function velocidadKmh(id) {
     const h = historia[id] || [];
-    if (h.length < 2) return null;
-    const p1 = h[h.length - 1];
-    const p0 = h.filter(function (p) { return p1.t - p.t <= 5 * 60 * 1000; })[0];
-    if (!p0 || p1.t - p0.t < 60000) return null;
-    return km(p0, p1) / ((p1.t - p0.t) / 3600000);
+    if (h.length >= 2) {
+      const p1 = h[h.length - 1];
+      const p0 = h.filter(function (p) { return p1.t - p.t <= 5 * 60 * 1000; })[0];
+      if (p0 && p1.t - p0.t >= 45000) {
+        return km(p0, p1) / ((p1.t - p0.t) / 3600000);
+      }
+    }
+    const b = buses[id];
+    if (b && typeof b.vel === 'number' && !isNaN(b.vel) && b.vel >= 0) return b.vel;
+    return null;
   }
 
   function geoListo(rid) {
@@ -535,16 +577,14 @@ html,body{height:100%}
   }
 
   function velocidadUsada(id) {
-    return Math.min(90, Math.max(15, velocidadKmh(id) || VEL_DEFECTO));
+    const v = velocidadKmh(id);
+    if (v == null || v < 4) return VEL_DEFECTO;
+    return Math.min(90, Math.max(15, v));
   }
 
   function estadoMovimiento(id) {
-    const h = historia[id] || [];
-    if (h.length < 2) return null;
-    const p1 = h[h.length - 1];
-    const p0 = h.filter(function (p) { return p1.t - p.t <= 5 * 60 * 1000; })[0];
-    if (!p0 || p1.t - p0.t < 45000) return null;
-    const kmh = km(p0, p1) / ((p1.t - p0.t) / 3600000);
+    const kmh = velocidadKmh(id);
+    if (kmh == null) return null;
     if (kmh < 4) return { texto: 'Detenido', cls: 'naranja' };
     return { texto: '~' + Math.round(Math.min(110, kmh)) + ' km/h', cls: 'azul' };
   }
@@ -556,10 +596,10 @@ html,body{height:100%}
     const g = geoListo(c.rutaId);
     if (!g || g.length < 2) return null;
     const bus = enRuta(g, b), yo = enRuta(g, ref);
-    if (yo.lejos > 3) return { lejos: yo.lejos };
+    if (yo.lejos > 15) return { lejos: yo.lejos };
     if (km(b, ref) < 0.3) return { min: 0, km: km(b, ref) };
     if (yo.km < bus.km) return { paso: true };
-    return { min: (yo.km - bus.km) / velocidadUsada(id) * 60, km: yo.km - bus.km };
+    return { min: (yo.km - bus.km) / velocidadUsada(id) * 60, km: yo.km - bus.km, lejosRuta: yo.lejos };
   }
 
   function textoEta(id) {
@@ -580,8 +620,11 @@ html,body{height:100%}
     if (!e) t = 'Calculando...';
     else if (e.lejos) t = 'Estás a ' + e.lejos.toFixed(1) + ' km de esta ruta';
     else if (e.paso) t = 'Ya pasó tu parada';
-    else if (e.min < 1) t = '<b>Está llegando</b>';
-    else t = '<b>~' + duracion(e.min) + '</b>aprox. a las ' + horaEn(e.min);
+    else if (e.min < 1 || (e.km != null && e.km <= 0.5)) t = '<b>🎉 ¡Está llegando!</b>' + (e.km != null ? 'a ' + distanciaTexto(e.km) : '');
+    else {
+      t = '<b>~' + duracion(e.min) + '</b>aprox. a las ' + horaEn(e.min);
+      if (e.lejosRuta && e.lejosRuta > 1.5) { t += '<br><small style="opacity:.85">(la ruta pasa a ' + e.lejosRuta.toFixed(1) + ' km de vos)</small>'; }
+    }
     const usandoParada = !!(filtro && filtro.desde);
     const titulo = (e && e.min >= 1) ? '🚏 Llega a ' + (usandoParada ? esc(filtro.desde) : 'tu ubicación') + ' en' : '🚏 Tu parada';
     return '<div class="parada-mia">' + titulo + '<br>' + t + '</div>';
@@ -938,6 +981,7 @@ html,body{height:100%}
     h += timelineHtml(id);
     h += '<div class="det-acciones">' +
       (vivo ? '<button class="sec' + (siguiendo ? ' on' : '') + '" data-seguir="1">' + (siguiendo ? '🎯 Siguiendo' : '🎯 Seguir') + '</button>' : '') +
+      (vivo ? '<button class="sec" data-gmaps="1">📍 Google Maps</button>' : '') +
       '<button class="sec" data-aviso="' + esc(id) + '">' + (avisos[id] ? '🔔 Avisos' : '🔕 Avisos') + '</button>' +
       '<button class="sec" data-compartir="' + esc(id) + '">🔗 Compartir</button>' +
       '</div>';
@@ -1179,6 +1223,11 @@ html,body{height:100%}
 
   // ----- Clics en el panel -----
   $('panel').addEventListener('click', function (e) {
+    if (e.target.closest('[data-gmaps]')) {
+      const b = seleccionado && buses[seleccionado];
+      if (b) { window.open('https://www.google.com/maps?q=' + encodeURIComponent(b.lat + ',' + b.lng), '_blank', 'noopener'); }
+      return;
+    }
     if (e.target.closest('[data-seguir]')) {
       siguiendo = !siguiendo;
       if (siguiendo && seleccionado && estaActivo(seleccionado)) {
