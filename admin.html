@@ -132,7 +132,11 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 .stats small{color:var(--mut);font-size:13px}
 .stats .mal{background:var(--badbg);border-bottom-color:var(--bad)}
 .stats .mal b{color:var(--bad)}
-.alerta{background:var(--badbg);color:#7a1b1b;border-left:4px solid var(--bad);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px;font-weight:500}
+.alerta{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--badbg);color:#7a1b1b;border-left:4px solid var(--bad);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px;font-weight:500}
+.res-activos{background:#fff;border-radius:var(--r2);padding:10px 14px;margin:8px 0 12px;box-shadow:var(--sh1);font-size:13px;line-height:1.6}
+.res-activos small{color:var(--mut)}
+.info-acciones{display:flex;gap:8px;margin-top:10px}
+.info-acciones button{flex:1;margin:0}
 @media (max-width:480px){
   .tarjeta:not(.parada){flex-wrap:wrap}
   .tarjeta:not(.parada) .acciones{flex-direction:row;flex-wrap:wrap;width:100%}
@@ -558,6 +562,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
           ? '<div class="hoy">🕒 Cambio para hoy: <b>' + esc(o.hora) + ' hs</b> ' +
             '<button class="chico sec" data-quitar-hoy="' + esc(id) + '">Quitar</button></div>' : '';
         const enVivo = buses[id] && Date.now() - buses[id].hora < MAX_SIN_SENAL;
+        const tieneBus = !!buses[id];
         html += '<div class="tarjeta' + (enVivo ? ' vivo' : '') + '"><div class="txt"><b>🚌 N° ' + esc(c.numero) + '</b> · ' + esc(c.chapa) +
           (enVivo ? ' <span class="etq">En recorrido</span>' : '') +
           '<br><small>' + esc(c.ruta) + '</small>' +
@@ -567,7 +572,9 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
             ? '<br><small>' + salidasLista(c).map(function (s) { return '🕒 ' + esc(textoSalidaAdmin(s)); }).join('<br>') + '</small>'
             : '<br><small>Sin horarios de salida</small>') +
           cambio + '</div>' +
-          '<button class="chico" data-editar="' + esc(id) + '">Editar</button></div>';
+          '<div class="acciones"><button class="chico" data-editar="' + esc(id) + '">Editar</button>' +
+          (tieneBus ? '<button class="chico rojo" data-cerrar-bus="' + esc(id) + '">Finalizar</button>' : '') +
+          '</div></div>';
       });
     });
     $('listaCol').innerHTML = html;
@@ -700,6 +707,8 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   // ----- Formulario de colectivo -----
   $('btnNuevoCol').onclick = function () { abrirForm(null); };
   $('listaCol').addEventListener('click', function (e) {
+    const fin = e.target.closest('[data-cerrar-bus]');
+    if (fin) { cerrarRecorridoManual(fin.dataset.cerrarBus); return; }
     const q = e.target.closest('[data-quitar-hoy]');
     if (q) {
       if (!confirm('¿Quitar el cambio de hoy? Vuelve el horario normal.')) return;
@@ -1573,15 +1582,29 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
         '📍 ' + esc(cercaDe(busSel) || 'En recorrido') + '<br>' +
         cajasViaje(b, geoDe(busSel), velocidadUsada(busSel), paradasDe(c.rutaId)) +
         '<small>Última señal hace ' + hace(b.hora) + '</small>' +
-        '<br><small><span style="color:#80868b">▬ Ya recorrió</span> · <span style="color:#f26b1d">▬ Le falta</span></small>';
+        '<br><small><span style="color:#80868b">▬ Ya recorrió</span> · <span style="color:#f26b1d">▬ Le falta</span></small>' +
+        '<div class="info-acciones"><button type="button" class="rojo chico" data-cerrar-bus="' + esc(busSel) + '">Finalizar recorrido</button></div>';
     }
     $('infoBus').classList.toggle('oculto', !busSel);
     dibujarRuta();
 
     $('listaVivos').innerHTML = ids.map(function (id) {
       return '<div class="tarjeta vivo" data-vivo="' + esc(id) + '"><div class="txt"><b>🚌 N° ' + esc(colectivos[id].numero) + '</b> · ' +
-        esc(colectivos[id].ruta) + '<br><small>' + esc(cercaDe(id)) + ' · hace ' + hace(buses[id].hora) + '</small></div></div>';
+        esc(colectivos[id].ruta) + '<br><small>Salió ' + esc(textoSalida(buses[id])) + ' · ' + esc(cercaDe(id)) + ' · hace ' + hace(buses[id].hora) + '</small></div>' +
+        '<button type="button" class="rojo chico" data-cerrar-bus="' + esc(id) + '">Finalizar</button></div>';
     }).join('') || '<p class="vacio">Ningún colectivo está en recorrido ahora.</p>';
+  }
+
+  function cerrarRecorridoManual(id) {
+    const c = colectivos[id] || {};
+    if (!confirm('¿Finalizar el recorrido del colectivo N° ' + (c.numero || '') + '? Se quitará del mapa en vivo y se borrará su cambio de horario de hoy.')) return;
+    const up = {};
+    up['buses/' + id] = null;
+    up['salidasHoy/' + id] = null;
+    db.ref().update(up).then(function () {
+      if (busSel === id) { busSel = null; }
+      aviso('✅ Recorrido finalizado');
+    }).catch(function () { aviso('❌ No se pudo finalizar el recorrido'); });
   }
 
   function elegirBus(id) {
@@ -1603,39 +1626,57 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     pintarMapa(true);
   };
   $('infoBus').addEventListener('click', function (e) {
+    const fin = e.target.closest('[data-cerrar-bus]');
+    if (fin) { cerrarRecorridoManual(fin.dataset.cerrarBus); return; }
     if (e.target.closest('#cerrarBus')) { busSel = null; pintarMapa(true); }
   });
   $('btnVerTodos').onclick = function () { busSel = null; pintarMapa(true); };
   $('listaVivos').addEventListener('click', function (e) {
+    const fin = e.target.closest('[data-cerrar-bus]');
+    if (fin) { cerrarRecorridoManual(fin.dataset.cerrarBus); return; }
     const f = e.target.closest('[data-vivo]');
     if (f) { elegirBus(f.dataset.vivo); }
+  });
+  $('resumen').addEventListener('click', function (e) {
+    const fin = e.target.closest('[data-cerrar-bus]');
+    if (fin) { cerrarRecorridoManual(fin.dataset.cerrarBus); }
   });
 
   function pintarResumen() {
     if (!$('resumen')) return;
     const hoy = fechaHoy(), n = new Date(), ahora = n.getHours() * 60 + n.getMinutes();
     let activos = 0, salidas = 0;
-    const al = [];
+    const al = [], enCurso = [];
     misColectivos().forEach(function (id) {
       const c = colectivos[id], b = buses[id];
       const lista = salidasLista(c).filter(function (s) { return aplicaDia(s, hoy); });
       salidas += lista.length;
       const edad = b ? Date.now() - b.hora : null;
-      if (b && edad < MAX_SIN_SENAL) { activos++; }
-      if (b && edad > 120000 && edad < 3600000) { al.push('N° ' + c.numero + ': sin señal hace ' + Math.round(edad / 60000) + ' min'); }
+      if (b && edad < MAX_SIN_SENAL) {
+        activos++;
+        enCurso.push('🚌 <b>N° ' + esc(c.numero) + '</b> <small>(' + esc(c.ruta || '-') + ')</small> · salió ' + esc(textoSalida(b)));
+      }
+      if (b && edad > 120000 && edad < 3600000) {
+        al.push({ id: id, texto: 'N° ' + c.numero + ': sin señal hace ' + Math.round(edad / 60000) + ' min' });
+      }
       if (!b) {
         const o = salidasHoy[id];
         const horas = (o && o.fecha === hoy) ? [o.hora] : lista.map(function (s) { return s.hora; });
         horas.forEach(function (hh) {
           const tarde = ahora - (Number(hh.slice(0, 2)) * 60 + Number(hh.slice(3, 5)));
-          if (tarde >= 5 && tarde <= 45) { al.push('N° ' + c.numero + ': debía salir a las ' + hh + ' (hace ' + tarde + ' min) y no inició'); }
+          if (tarde >= 5 && tarde <= 45) { al.push({ id: null, texto: 'N° ' + c.numero + ': debía salir a las ' + hh + ' (hace ' + tarde + ' min) y no inició' }); }
         });
       }
     });
     $('resumen').innerHTML = '<div class="stats"><div><b>' + activos + '</b><small>en recorrido</small></div>' +
       '<div><b>' + salidas + '</b><small>salidas hoy</small></div>' +
       '<div class="' + (al.length ? 'mal' : '') + '"><b>' + al.length + '</b><small>alertas</small></div></div>' +
-      al.map(function (t) { return '<div class="alerta">⚠️ ' + esc(t) + '</div>'; }).join('');
+      (enCurso.length ? '<div class="res-activos"><b>En recorrido ahora:</b><br>' + enCurso.join('<br>') + '</div>' : '') +
+      al.map(function (a) {
+        return '<div class="alerta"><span>⚠️ ' + esc(a.texto) + '</span>' +
+          (a.id ? '<button type="button" class="rojo chico" data-cerrar-bus="' + esc(a.id) + '">Finalizar</button>' : '') +
+          '</div>';
+      }).join('');
   }
   setInterval(pintarResumen, 30000);
   setInterval(function () { pintarMapa(false); }, 5000);

@@ -101,6 +101,7 @@ html,body{height:100%}
 .bus-fila.sel .bus-num b{color:#fff}
 .bus-fila .txt{flex:1;cursor:pointer;line-height:1.48;min-width:0;font-size:14px}
 .bus-fila .txt .ruta-t{font-weight:600;color:var(--ink)}
+.hoy-mas{display:inline-block;margin-top:3px;color:var(--pri);font-weight:600}
 .campana{width:auto;min-height:0;background:var(--soft)!important;color:var(--ink);font-size:19px;padding:8px 10px;border-radius:12px;margin:0;box-shadow:none}
 .campana.on{background:var(--accbg)!important}
 
@@ -139,8 +140,12 @@ html,body{height:100%}
 .parada-item.actual{font-weight:700;color:var(--ok)}
 .parada-item.actual .parada-dot{width:16px;height:16px;left:2px;background:var(--ok);border-color:#fff;box-shadow:0 0 0 3px rgba(21,128,61,.25)}
 .parada-item.mia{background:var(--pribg);font-weight:600;color:var(--pri)}
-.parada-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--pri);color:#fff}
+.parada-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--pri);color:#fff;flex:none}
 .parada-badge.bus{background:var(--ok)}
+.eta-parada{margin-left:auto;font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
+.parada-badge + .eta-parada,.eta-parada + .parada-badge{margin-left:6px}
+.tramo-resumen{background:var(--pribg);color:var(--ink);border-left:4px solid var(--pri);border-radius:12px;padding:9px 12px;margin:8px 0;font-size:13px;line-height:1.45}
+.det-acciones button.on{background:var(--pri);color:#fff}
 
 .icono-bus{filter:drop-shadow(0 2px 4px rgba(12,22,48,.4))}
 .pin-bus{display:flex;flex-direction:column;align-items:center}
@@ -249,7 +254,7 @@ html,body{height:100%}
   let empresas = {}, rutas = {}, colectivos = {}, buses = {}, salidasHoy = {};
   const marcadores = {};
   const geometrias = {};
-  let seleccionado = null, capaRuta = null;
+  let seleccionado = null, capaRuta = null, siguiendo = false;
   let filtro = null, empresaAbierta = null, estadoFiltro = 'todos';
   let miPos = null, miMarcador = null;
   let activosPrevios = null, centrado = false;
@@ -533,6 +538,17 @@ html,body{height:100%}
     return Math.min(90, Math.max(15, velocidadKmh(id) || VEL_DEFECTO));
   }
 
+  function estadoMovimiento(id) {
+    const h = historia[id] || [];
+    if (h.length < 2) return null;
+    const p1 = h[h.length - 1];
+    const p0 = h.filter(function (p) { return p1.t - p.t <= 5 * 60 * 1000; })[0];
+    if (!p0 || p1.t - p0.t < 45000) return null;
+    const kmh = km(p0, p1) / ((p1.t - p0.t) / 3600000);
+    if (kmh < 4) return { texto: 'Detenido', cls: 'naranja' };
+    return { texto: '~' + Math.round(Math.min(110, kmh)) + ' km/h', cls: 'azul' };
+  }
+
   function etaMin(id) {
     const c = colectivos[id], b = buses[id];
     const ref = c ? puntoRef(c.rutaId) : null;
@@ -685,6 +701,7 @@ html,body{height:100%}
   function seleccionar(id) {
     if (seleccionado === id) { deseleccionar(); return; }
     seleccionado = id;
+    siguiendo = false;
     dibujarRuta();
     actualizarMarcadores();
     render();
@@ -694,6 +711,7 @@ html,body{height:100%}
 
   function deseleccionar() {
     seleccionado = null;
+    siguiendo = false;
     borrarRuta();
     actualizarMarcadores();
     render();
@@ -714,6 +732,7 @@ html,body{height:100%}
     const b = estaActivo(id) ? buses[id] : null;
     const g = b ? geoListo(c.rutaId) : null;
     const kmBus = (b && g && g.length > 1) ? enRuta(g, b).km : null;
+    const kmh = b ? velocidadUsada(id) : VEL_DEFECTO;
     const iDesde = (filtro && filtro.desde) ? indice(c.rutaId, filtro.desde) : -1;
     const iHasta = (filtro && filtro.hasta) ? indice(c.rutaId, filtro.hasta) : -1;
 
@@ -735,12 +754,44 @@ html,body{height:100%}
         const actual = b && i === actualIdx;
         const mia = i === iDesde || i === iHasta;
         const cls = 'parada-item' + (hecha ? ' hecha' : '') + (actual ? ' actual' : '') + (mia ? ' mia' : '');
+        let etaTxt = '';
+        if (b && g && g.length > 1 && i > actualIdx) {
+          const kmStop = enRuta(g, p).km;
+          if (kmStop > kmBus + 0.2) {
+            const minF = (kmStop - kmBus) / kmh * 60;
+            etaTxt = '<small class="eta-parada">~' + horaEn(minF) + ' · ' + duracion(minF) + '</small>';
+          }
+        }
         const tag = actual ? '<span class="parada-badge bus">🚌 Aquí</span>'
           : (i === iDesde ? '<span class="parada-badge">Subís</span>'
             : (i === iHasta ? '<span class="parada-badge">Bajás</span>' : ''));
         return '<div class="' + cls + '" data-parada-lat="' + p.lat + '" data-parada-lng="' + p.lng + '">' +
-          '<span class="parada-dot"></span><span>' + esc(p.nombre) + '</span>' + tag + '</div>';
+          '<span class="parada-dot"></span><span>' + esc(p.nombre) + '</span>' + etaTxt + tag + '</div>';
       }).join('') + '</div>';
+  }
+
+  function tramoInfoHtml(id) {
+    if (!filtro || !filtro.desde || !filtro.hasta) return '';
+    const c = colectivos[id];
+    if (!c || !c.rutaId) return '';
+    const g = geoListo(c.rutaId);
+    if (!g || g.length < 2) return '';
+    const posA = posEnRuta(c.rutaId, filtro.desde, filtro.dPt, g);
+    const posB = posEnRuta(c.rutaId, filtro.hasta, filtro.hPt, g);
+    if (posA < 0 || posB <= posA) return '';
+    const dist = posB - posA;
+    const kmh = estaActivo(id) ? velocidadUsada(id) : VEL_DEFECTO;
+    const minTramo = dist / kmh * 60;
+    let extra = '';
+    if (estaActivo(id)) {
+      const kmBus = enRuta(g, buses[id]).km;
+      if (kmBus <= posB + 0.3) {
+        const minHastaB = Math.max(0, (posB - kmBus) / kmh * 60);
+        extra = ' · bajás aprox. a las <b>' + horaEn(minHastaB) + '</b>';
+      }
+    }
+    return '<div class="tramo-resumen">🛣️ Tu tramo (<b>' + esc(filtro.desde.trim()) + ' → ' + esc(filtro.hasta.trim()) +
+      '</b>): ' + Math.round(dist) + ' km · ~' + duracion(minTramo) + extra + '</div>';
   }
 
   // ----- Panel izquierdo -----
@@ -750,7 +801,10 @@ html,body{height:100%}
     const vivo = estaActivo(id);
     let estado;
     if (vivo) {
-      estado = '<span class="etq">En recorrido</span> ' + esc(dondeEsta(id));
+      const mov = estadoMovimiento(id);
+      estado = '<span class="etq">En recorrido</span> ' +
+        (mov ? '<span class="etq ' + mov.cls + '">' + esc(mov.texto) + '</span> ' : '') +
+        esc(dondeEsta(id));
       const ref = puntoRef(c.rutaId);
       if (ref) {
         estado += '<br><small>A ' + distanciaTexto(km(buses[id], ref)) + ' de vos';
@@ -762,9 +816,12 @@ html,body{height:100%}
         if (eta) { estado += '<br><b>' + eta + '</b>'; }
       }
     } else {
+      const hm = String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
+      const restHoy = salidasDe(id).filter(function (s) { return s.hora >= hm; });
       estado = '<span class="etq gris">Sale ' + esc(proximaSalida(id) || 'sin horario') + '</span>' +
         (horarioCambiado(id) ? ' <span class="etq naranja">🕒 Cambió hoy</span>'
-          : (esSalidaFija(id) ? ' <span class="etq azul">📌 Horario fijo</span>' : ''));
+          : (esSalidaFija(id) ? ' <span class="etq azul">📌 Horario fijo</span>' : '')) +
+        (restHoy.length > 1 ? '<br><small class="hoy-mas">Más salidas hoy: ' + restHoy.slice(1, 4).map(function (s) { return esc(s.hora + ' hs'); }).join(' · ') + (restHoy.length > 4 ? ' …' : '') + '</small>' : '');
     }
     return '<div class="bus-fila' + (vivo ? ' vivo' : '') + (id === seleccionado ? ' sel' : '') + '" data-id="' + esc(id) + '">' +
       '<div class="bus-num"><small>N°</small><b>' + esc(c.numero) + '</b></div>' +
@@ -850,8 +907,12 @@ html,body{height:100%}
 
     if (vivo) {
       const b = buses[id];
-      h += '<span class="etq">En recorrido</span> salió ' + esc(textoSalida(b)) +
+      const mov = estadoMovimiento(id);
+      h += '<span class="etq">En recorrido</span> ' +
+        (mov ? '<span class="etq ' + mov.cls + '">' + esc(mov.texto) + '</span> ' : '') +
+        'salió ' + esc(textoSalida(b)) +
         '<br>📍 Ahora: <b>' + esc(dondeEsta(id) || 'En camino') + '</b>' +
+        tramoInfoHtml(id) +
         cajaMiParada(id) + selectorCerca(id) +
         cajasViaje(b, geoListo(c.rutaId), velocidadUsada(id), paradasDe(c.rutaId));
       const ref = puntoRef(c.rutaId);
@@ -861,6 +922,7 @@ html,body{height:100%}
       h += '<span class="etq gris">No está en recorrido</span><br>' +
         '<b>Próxima salida:</b> ' + esc(proximaSalida(id) || 'sin horario') + '<br>' +
         '<b>Hoy:</b> ' + esc(salidasDe(id).map(etiquetaSalida).join(', ') || 'no hay salidas') + '<br>' +
+        tramoInfoHtml(id) +
         horariosCompletos(c) +
         (horarioCambiado(id) ? '<span class="etq naranja">🕒 El chofer cambió el horario de hoy</span>'
           : (esSalidaFija(id) ? '<span class="etq azul">📌 Horario fijo</span>' : ''));
@@ -875,7 +937,8 @@ html,body{height:100%}
 
     h += timelineHtml(id);
     h += '<div class="det-acciones">' +
-      '<button class="sec" data-aviso="' + esc(id) + '">' + (avisos[id] ? '🔔 Avisos activos' : '🔕 Activar avisos') + '</button>' +
+      (vivo ? '<button class="sec' + (siguiendo ? ' on' : '') + '" data-seguir="1">' + (siguiendo ? '🎯 Siguiendo' : '🎯 Seguir') + '</button>' : '') +
+      '<button class="sec" data-aviso="' + esc(id) + '">' + (avisos[id] ? '🔔 Avisos' : '🔕 Avisos') + '</button>' +
       '<button class="sec" data-compartir="' + esc(id) + '">🔗 Compartir</button>' +
       '</div>';
     box.innerHTML = h;
@@ -1039,7 +1102,7 @@ html,body{height:100%}
       })).then(function (r) { return { pts: pts, ok: r.filter(Boolean) }; });
     }).then(function (x) {
       if (n !== busq) return;
-      filtro = { desde: d, hasta: h, rutas: x.ok, dPt: x.pts[0],
+      filtro = { desde: d, hasta: h, rutas: x.ok, dPt: x.pts[0], hPt: x.pts[1],
         noUbic: [[d, x.pts[0]], [h, x.pts[1]]].filter(function (q) { return q[0].trim() && !q[1]; }).map(function (q) { return q[0].trim(); }) };
       if (seleccionado && !visibleEnMapa(seleccionado)) { seleccionado = null; borrarRuta(); }
       actualizarMarcadores();
@@ -1116,6 +1179,14 @@ html,body{height:100%}
 
   // ----- Clics en el panel -----
   $('panel').addEventListener('click', function (e) {
+    if (e.target.closest('[data-seguir]')) {
+      siguiendo = !siguiendo;
+      if (siguiendo && seleccionado && estaActivo(seleccionado)) {
+        mapa.setView([buses[seleccionado].lat, buses[seleccionado].lng], Math.max(mapa.getZoom(), 13));
+      }
+      renderDetalle();
+      return;
+    }
     const parada = e.target.closest('[data-parada-lat]');
     if (parada) {
       mapa.setView([Number(parada.dataset.paradaLat), Number(parada.dataset.paradaLng)], 14);
@@ -1359,6 +1430,9 @@ html,body{height:100%}
     revisarAvisos();
     actualizarMarcadores();
     actualizarRuta();
+    if (siguiendo && seleccionado && estaActivo(seleccionado)) {
+      mapa.panTo([buses[seleccionado].lat, buses[seleccionado].lng], { animate: true });
+    }
     render();
     revisarLlegadas();
   });

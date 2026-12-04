@@ -79,6 +79,10 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 #btnSalir{background:transparent;color:var(--bad);border:1.5px solid #efc3c3;margin-top:8px;box-shadow:none}
 #btnSalir:hover{background:var(--badbg)}
 .icono-bus{filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.rapidos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.rapidos button{flex:0 0 auto;width:auto;min-height:38px;padding:7px 13px;margin:0;font-size:14px;border-radius:999px;background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.rapidos button:hover{background:var(--pribg);border-color:var(--pri)}
+.rapidos button.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
 </style>
 </head>
 <body>
@@ -95,6 +99,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   <div id="tarjeta"></div>
 
   <label for="hora">Hora de salida de hoy</label>
+  <div id="horariosRapidos" class="rapidos oculto"></div>
   <div id="hora" class="fila"><select id="hH"></select><b>:</b><select id="hM"></select></div>
   <div class="fila">
     <button id="btnActualizar">Actualizar horario</button>
@@ -157,7 +162,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 
   let inicio = null;
   let busId = null, datosBus = null, watchId = null, marcador = null, ultima = null, rumbo = null;
-  let salidaRef = null, busRef = null;
+  let salidaRef = null, busRef = null, rutaLayer = null, rutaCargadaId = null;
   let publicada = null;
   let primeraCarga = true;
   let guardando = false;
@@ -238,6 +243,78 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       '<p>Chapa ' + esc(datosBus.chapa) + ' · Año ' + esc(datosBus.anio) + '</p>' +
       '<p>Conductor: ' + esc(datosBus.chofer) + '</p>' +
       '<p>Guarda: ' + esc(datosBus.guarda) + '</p></div>';
+    pintarRapidos();
+    cargarMiRuta();
+  }
+
+  function salidasDeHoy() {
+    if (!datosBus || !datosBus.salidas) return [];
+    const hoy = fechaHoy(), dow = new Date().getDay();
+    return Object.values(datosBus.salidas).map(function (s) {
+      if (typeof s === 'string') return { hora: s, terminal: '', tipo: 'todos', dias: [], fecha: '', excepto: [] };
+      return {
+        hora: s.hora || '', terminal: s.terminal || '', tipo: s.tipo || 'todos',
+        dias: Object.values(s.dias || {}).map(Number), fecha: s.fecha || '',
+        excepto: Object.values(s.excepto || {})
+      };
+    }).filter(function (s) {
+      if (!s.hora || s.excepto.indexOf(hoy) >= 0) return false;
+      if (s.tipo === 'fecha') return s.fecha === hoy;
+      if (s.tipo === 'dias') return s.dias.indexOf(dow) >= 0;
+      return true;
+    }).sort(function (a, b) { return a.hora < b.hora ? -1 : (a.hora > b.hora ? 1 : 0); });
+  }
+
+  function pintarRapidos() {
+    const el = $('horariosRapidos');
+    if (!el) return;
+    const lista = salidasDeHoy();
+    if (!lista.length) { el.innerHTML = ''; el.classList.add('oculto'); return; }
+    const actual = $('hora').value;
+    const des = watchId !== null ? ' disabled' : '';
+    el.innerHTML = lista.map(function (s) {
+      return '<button type="button" class="' + (actual === s.hora ? 'sel' : '') + '" data-rap="' + esc(s.hora) + '"' + des + '>🕒 ' +
+        esc(s.hora) + (s.terminal ? ' · ' + esc(s.terminal) : '') + '</button>';
+    }).join('');
+    el.classList.remove('oculto');
+  }
+
+  $('horariosRapidos').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-rap]');
+    if (!b || watchId !== null) return;
+    $('hora').value = b.dataset.rap;
+    pintarEstado();
+    pintarRapidos();
+  });
+
+  function cargarMiRuta() {
+    const rid = datosBus && datosBus.rutaId;
+    if (!rid || rid === rutaCargadaId) return;
+    rutaCargadaId = rid;
+    if (rutaLayer) { mapa.removeLayer(rutaLayer); rutaLayer = null; }
+    db.ref('rutas/' + rid).once('value').then(function (s) {
+      if (!datosBus || datosBus.rutaId !== rid) return;
+      const r = s.val();
+      const ps = r && r.paradas ? Object.values(r.paradas) : [];
+      if (ps.length < 2) return;
+      const recta = ps.map(function (p) { return [p.lat, p.lng]; });
+      const coords = ps.map(function (p) { return p.lng + ',' + p.lat; }).join(';');
+      fetch('https://router.project-osrm.org/route/v1/driving/' + coords + '?overview=full&geometries=geojson')
+        .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+        .then(function (j) { return j.routes[0].geometry.coordinates.map(function (c) { return [c[1], c[0]]; }); })
+        .catch(function () { return recta; })
+        .then(function (g) {
+          if (!datosBus || datosBus.rutaId !== rid) return;
+          if (rutaLayer) { mapa.removeLayer(rutaLayer); }
+          rutaLayer = L.layerGroup().addTo(mapa);
+          L.polyline(g, { color: '#2a4fd6', weight: 5, opacity: 0.7 }).addTo(rutaLayer);
+          ps.forEach(function (p) {
+            L.circleMarker([p.lat, p.lng], { radius: 6, color: '#f26b1d', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+              .bindTooltip(esc(p.nombre)).addTo(rutaLayer);
+          });
+          if (watchId === null) { mapa.fitBounds(g, { padding: [24, 24] }); }
+        });
+    }).catch(function () {});
   }
 
   function mostrarPanel() {
@@ -258,6 +335,8 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     detener(false);
     if (salidaRef) { salidaRef.off(); salidaRef = null; }
     if (busRef) { busRef.off(); busRef = null; }
+    if (rutaLayer) { mapa.removeLayer(rutaLayer); rutaLayer = null; }
+    rutaCargadaId = null;
     publicada = null; primeraCarga = true;
     busId = null; datosBus = null;
     $('hora').value = '';
@@ -283,7 +362,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     salidaRef.on('value', function (s) {
       const v = s.val();
       publicada = (v && v.fecha === fechaHoy()) ? v : null;
-      if (primeraCarga && publicada && !$('hora').value) { $('hora').value = publicada.hora; }
+      if (primeraCarga && publicada && !$('hora').value) { $('hora').value = publicada.hora; pintarRapidos(); }
       primeraCarga = false;
       pintarEstado();
     }, function () {
@@ -313,6 +392,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     $('btnActualizar').disabled = enRecorrido || guardando;
     $('btnQuitar').disabled = enRecorrido || guardando;
     $('telemetria').classList.toggle('oculto', !enRecorrido);
+    pintarRapidos();
     pintarTelemetria();
   }
 
@@ -327,8 +407,8 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       '<div><small>Ubicación</small><b>' + esc(lugar || (ultimaPrecision ? '±' + Math.round(ultimaPrecision) + ' m' : 'Buscando')) + '</b></div>';
   }
 
-  $('hora').addEventListener('input', pintarEstado);
-  $('hora').addEventListener('change', pintarEstado);
+  $('hora').addEventListener('input', function () { pintarEstado(); pintarRapidos(); });
+  $('hora').addEventListener('change', function () { pintarEstado(); pintarRapidos(); });
 
   $('btnActualizar').onclick = function () {
     const h = $('hora').value;
@@ -345,6 +425,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     if (!publicada) {
       $('hora').value = '';
       pintarEstado();
+      pintarRapidos();
       $('info').textContent = 'No hay ningún horario cambiado. Los pasajeros ya ven el horario normal';
       return;
     }
@@ -352,6 +433,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     db.ref('salidasHoy/' + busId).remove().then(function () {
       $('hora').value = '';
       pintarEstado();
+      pintarRapidos();
       $('info').textContent = '✅ Horario quitado: los pasajeros ven el horario normal';
     }).catch(function () {
       $('info').textContent = '❌ No se pudo quitar el horario. Revisá tu conexión e intentá de nuevo';
@@ -562,6 +644,13 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     pintarTelemetria();
   }
   setInterval(revisarSenal, 5000);
+
+  window.addEventListener('beforeunload', function (e) {
+    if (watchId !== null) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
 
   actualizarControles();
 </script>
