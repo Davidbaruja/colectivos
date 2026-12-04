@@ -19,54 +19,29 @@ body{margin:0;font-family:var(--f);color:var(--ink);line-height:1.5;-webkit-font
 body:has(#login:not(.oculto)){background:radial-gradient(700px 420px at 85% -80px,rgba(255,184,77,.28),transparent 70%),linear-gradient(165deg,#0c1630 0%,#1a2d63 100%) no-repeat}
 h2,h3{font-family:var(--fd);letter-spacing:-.01em}
 h2{font-size:23px;margin:0;font-weight:700;line-height:1.2}
-h3{font-size:15px;font-weight:600;color:var(--mut);margin:22px 2px 8px}
 label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:16px 2px 0}
 input,select,button{font:inherit;font-size:16px;padding:12px 14px;border-radius:var(--r1);border:1.5px solid var(--line);width:100%;margin:6px 0;background-color:#f8f9fc;color:var(--ink);transition:border-color .15s,box-shadow .15s,background-color .15s,transform .1s}
 input::placeholder{color:#8a94a9}
 input:hover,select:hover{border-color:#c5cee0}
 input:focus,select:focus{outline:none;border-color:var(--pri);background-color:#fff;box-shadow:0 0 0 4px rgba(42,79,214,.15)}
 select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a6680' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
-input[type=checkbox]{width:20px;height:20px;padding:0;margin:0;accent-color:var(--pri);flex:none}
 button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer;min-height:48px;box-shadow:0 6px 14px -4px rgba(42,79,214,.45)}
 button:hover{background:var(--pri-d)}
 button:active{transform:scale(.98)}
-button:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.sec,button.gris{background:var(--soft);color:var(--ink);box-shadow:none}
 button.sec:hover,button.gris:hover{background:#d8e0ee}
 button.rojo{background:var(--bad);box-shadow:0 6px 14px -4px rgba(198,40,40,.45)}
 button.rojo:hover{background:#a52020}
-button.chico{width:auto;padding:8px 16px;font-size:14px;margin:0;min-height:38px;box-shadow:none}
-button.rojo.chico{background:var(--badbg);color:var(--bad)}
-button.rojo.chico:hover{background:#f9d6d3}
 button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 .fila{display:flex;gap:8px;align-items:center}
 .oculto{display:none!important}
 #error{color:var(--bad);font-size:14px;margin:10px 0 0}
 #error:empty{display:none}
 #error:not(:empty){background:var(--badbg);padding:10px 12px;border-radius:10px;font-weight:500;border-left:4px solid var(--bad)}
-.tiempos{display:flex;gap:8px;margin:12px 0 6px}
-.tiempos div{flex:1;background:#fff;border-radius:14px;padding:12px 8px;text-align:center;box-shadow:var(--sh1);border-bottom:3px solid var(--amber)}
-.tiempos small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
-.tiempos b{display:block;font-family:var(--fd);font-size:22px;margin:2px 0}
-.barra{height:10px;background:#dde4f0;border-radius:6px;overflow:hidden;margin:8px 0 10px}
-.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--acc));border-radius:6px;transition:width .6s}
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sign);color:#fff;padding:13px 20px;border-radius:14px;z-index:2000;max-width:92%;font-size:15px;line-height:1.4;box-shadow:var(--sh2);border-left:4px solid var(--amber);animation:sube .2s ease-out}
-@keyframes sube{from{opacity:0;transform:translate(-50%,10px)}}
 .leaflet-container{font-family:var(--f);isolation:isolate}
-.tarjeta{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r2);padding:14px 16px 14px 20px;margin:10px 0;box-shadow:var(--sh1)}
-.tarjeta::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pri)}
-.tarjeta .txt{flex:1;line-height:1.55;min-width:0}
-.tarjeta small,.ayuda,.vacio{color:var(--mut)}
-.ayuda{font-size:13px;margin:6px 2px 0}
-.vacio{font-size:15px;margin:14px 2px;padding:22px 16px;text-align:center;background:rgba(255,255,255,.6);border:1.5px dashed #c5cee0;border-radius:var(--r2)}
-.etq{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--ok);color:#fff;line-height:1.4;vertical-align:middle}
-.etq.gris{background:#e3e8f0;color:#3d4860}
-.etq.naranja{background:var(--acc)}
-.etq.azul{background:var(--pri)}
-.etq:not(.gris):not(.naranja):not(.azul)::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pulso 1.8s ease-in-out infinite}
-@keyframes pulso{50%{opacity:.25}}
-.cab,#tarjeta{position:relative}
-.cab::after,#tarjeta::after{content:"";position:absolute;left:18px;right:18px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
+#tarjeta{position:relative}
+#tarjeta::after{content:"";position:absolute;left:18px;right:18px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
 #login{max-width:420px;margin:9vh auto 0;background:#fff;padding:30px 26px 26px;border-radius:var(--r3);box-shadow:0 24px 60px rgba(0,0,0,.35);border-top:6px solid var(--amber)}
 .marca{display:flex;align-items:center;gap:14px;margin-bottom:20px}
 .marca .logo{flex:none;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,var(--sign2),var(--sign));display:grid;place-items:center;font-size:30px;box-shadow:0 6px 16px rgba(12,22,48,.35)}
@@ -93,11 +68,17 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 #btn:hover{background:#0f6a30}
 #btn.rojo{background:var(--bad);box-shadow:0 12px 24px -6px rgba(198,40,40,.5)}
 #btn.rojo:hover{background:#a52020}
+.telemetria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.telemetria div{background:#fff;border-radius:var(--r1);padding:10px 8px;text-align:center;box-shadow:var(--sh1);border-bottom:3px solid var(--ok)}
+.telemetria small{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.telemetria b{display:block;font-family:var(--fd);font-size:16px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.telemetria .mal{border-bottom-color:var(--bad);background:var(--badbg)}
 #info{color:var(--mut);font-size:14px;margin:8px 2px;min-height:1em}
-#mapa{height:42vh;margin:10px 0 16px;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid #fff}
+#mapa{height:40vh;margin:10px 0 16px;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid #fff}
 #alertaSenal{position:sticky;top:8px;z-index:10;background:var(--bad);color:#fff;border-radius:var(--r1);padding:13px 16px;font-weight:600;margin:8px 0;line-height:1.4;box-shadow:var(--sh2)}
 #btnSalir{background:transparent;color:var(--bad);border:1.5px solid #efc3c3;margin-top:8px;box-shadow:none}
 #btnSalir:hover{background:var(--badbg)}
+.icono-bus{filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 </style>
 </head>
 <body>
@@ -123,6 +104,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 
   <button id="btn">Iniciar recorrido</button>
   <div id="alertaSenal" class="oculto" role="alert"></div>
+  <div id="telemetria" class="telemetria oculto"></div>
   <p id="info"></p>
   <div id="mapa"></div>
   <button id="btnSalir" class="rojo">Cerrar sesión</button>
@@ -136,7 +118,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     projectId: "colectivos-7caae",
     appId: "1:419518705953:web:6a20b7cc82f3b1e368ce60"
   };
-  // App con nombre propio: su sesión no se mezcla con la del administrador en el mismo navegador
   const appChofer = firebase.initializeApp(firebaseConfig, 'chofer');
   const db = appChofer.database();
   const auth = appChofer.auth();
@@ -149,7 +130,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     });
   }
 
-  // Selector de hora con listas (funciona en cualquier celular o navegador)
   (function () {
     const dos = function (n) { return String(n).padStart(2, '0'); };
     let h = '<option value="">Hora</option>', m = '<option value="">Min</option>';
@@ -175,14 +155,27 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     maxZoom: 19, attribution: '© OpenStreetMap'
   }).addTo(mapa);
 
-  let inicio = null;           // momento en que inició el recorrido
+  let inicio = null;
   let busId = null, datosBus = null, watchId = null, marcador = null, ultima = null, rumbo = null;
-  let salidaRef = null;      // escucha del horario de hoy publicado
-  let publicada = null;      // horario de hoy que ven los pasajeros: { hora, fecha } o null
+  let salidaRef = null, busRef = null;
+  let publicada = null;
   let primeraCarga = true;
   let guardando = false;
   let wakeLock = null;
-  let lugar = '', ultGeo = null, buscandoLugar = false;  // ciudad donde está ahora
+  let lugar = '', ultGeo = null, buscandoLugar = false;
+  let ultimaPrecision = null, ultimoEnvioOk = true;
+
+  function iconoChofer(r) {
+    const rot = (r == null || isNaN(r)) ? 0 : r;
+    const flecha = (r == null || isNaN(r)) ? '' : '<path d="M20 0 L26 7 L14 7 Z" fill="#15803d"/>';
+    const svg = '<svg width="42" height="42" viewBox="0 0 40 40"><g transform="rotate(' + rot + ' 20 20)">' +
+      flecha + '<rect x="12" y="8" width="16" height="28" rx="4" fill="#15803d" stroke="#fff" stroke-width="2"/>' +
+      '<rect x="14.5" y="11" width="11" height="5" rx="1.5" fill="#d2e3fc"/>' +
+      '<rect x="14.5" y="19" width="11" height="3" rx="1" fill="#fff" opacity=".5"/>' +
+      '<rect x="14.5" y="25" width="11" height="3" rx="1" fill="#fff" opacity=".5"/>' +
+      '</g></svg>';
+    return L.divIcon({ className: 'icono-bus', html: svg, iconSize: [42, 42], iconAnchor: [21, 21] });
+  }
 
   // ----- Inicio de sesión -----
   $('btnLogin').onclick = function () {
@@ -208,13 +201,26 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     db.ref('asignaciones/' + usuario).once('value').then(function (s) {
       busId = s.val();
       if (!busId) { throw new Error('Tu usuario no tiene un colectivo asignado'); }
-      return db.ref('colectivos/' + busId).once('value');
-    }).then(function (s) {
-      datosBus = s.val();
-      if (!datosBus) { throw new Error('No se encontraron los datos del colectivo'); }
+      if (busRef) { busRef.off(); }
+      busRef = db.ref('colectivos/' + busId);
+      return new Promise(function (resolve, reject) {
+        let listo = false;
+        busRef.on('value', function (snap) {
+          const val = snap.val();
+          if (!val) {
+            if (!listo) { listo = true; reject(new Error('No se encontraron los datos del colectivo')); }
+            return;
+          }
+          datosBus = val;
+          pintarTarjeta();
+          if (!listo) { listo = true; resolve(); }
+        }, function () {
+          if (!listo) { listo = true; reject(new Error('No se pudo cargar tu colectivo')); }
+        });
+      });
+    }).then(function () {
       mostrarPanel();
     }).catch(function (e) {
-      // Solo se cierra la sesión si la cuenta no sirve; un corte de internet no te saca
       if (e.message && e.message.indexOf('asignado') < 0 && e.message.indexOf('No se encontraron') < 0) {
         $('error').textContent = 'No se pudo cargar tu colectivo. Revisá la conexión';
         return;
@@ -224,15 +230,20 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     });
   });
 
-  function mostrarPanel() {
-    $('login').classList.add('oculto');
-    $('panel').classList.remove('oculto');
+  function pintarTarjeta() {
+    if (!datosBus) return;
     $('tarjeta').innerHTML =
       '<div class="t-num"><small>Colectivo</small><b>' + esc(datosBus.numero) + '</b></div>' +
       '<div class="t-datos"><p class="t-ruta">' + esc(datosBus.ruta) + '</p>' +
       '<p>Chapa ' + esc(datosBus.chapa) + ' · Año ' + esc(datosBus.anio) + '</p>' +
       '<p>Conductor: ' + esc(datosBus.chofer) + '</p>' +
       '<p>Guarda: ' + esc(datosBus.guarda) + '</p></div>';
+  }
+
+  function mostrarPanel() {
+    $('login').classList.add('oculto');
+    $('panel').classList.remove('oculto');
+    pintarTarjeta();
     mapa.invalidateSize();
     escucharHorario();
     const rec = leerRecorrido();
@@ -246,6 +257,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   function mostrarLogin() {
     detener(false);
     if (salidaRef) { salidaRef.off(); salidaRef = null; }
+    if (busRef) { busRef.off(); busRef = null; }
     publicada = null; primeraCarga = true;
     busId = null; datosBus = null;
     $('hora').value = '';
@@ -255,7 +267,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   }
 
   $('btnSalir').onclick = function () {
-    detener(true).finally(function () { auth.signOut(); });
+    detener(true, true).finally(function () { auth.signOut(); });
   };
 
   // ----- Horario de salida de hoy -----
@@ -264,7 +276,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
   }
 
-  // Escucha en vivo el horario que están viendo los pasajeros
   function escucharHorario() {
     if (salidaRef) { salidaRef.off(); }
     primeraCarga = true;
@@ -272,7 +283,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     salidaRef.on('value', function (s) {
       const v = s.val();
       publicada = (v && v.fecha === fechaHoy()) ? v : null;
-      // Al entrar, si ya había publicado la hora de hoy, la muestra en el selector
       if (primeraCarga && publicada && !$('hora').value) { $('hora').value = publicada.hora; }
       primeraCarga = false;
       pintarEstado();
@@ -302,6 +312,19 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     $('hora').disabled = enRecorrido;
     $('btnActualizar').disabled = enRecorrido || guardando;
     $('btnQuitar').disabled = enRecorrido || guardando;
+    $('telemetria').classList.toggle('oculto', !enRecorrido);
+    pintarTelemetria();
+  }
+
+  function pintarTelemetria() {
+    if (watchId === null) return;
+    const min = inicio ? Math.max(0, Math.floor((Date.now() - inicio) / 60000)) : 0;
+    const t = min < 60 ? min + ' min' : Math.floor(min / 60) + 'h ' + (min % 60) + 'm';
+    $('telemetria').innerHTML =
+      '<div class="' + (conectado && ultimoEnvioOk ? '' : 'mal') + '"><small>Estado</small><b>' +
+        (conectado ? (ultimoEnvioOk ? '🟢 En vivo' : '⚠️ Error') : '🔴 Offline') + '</b></div>' +
+      '<div><small>En viaje</small><b>' + t + '</b></div>' +
+      '<div><small>Ubicación</small><b>' + esc(lugar || (ultimaPrecision ? '±' + Math.round(ultimaPrecision) + ' m' : 'Buscando')) + '</b></div>';
   }
 
   $('hora').addEventListener('input', pintarEstado);
@@ -343,7 +366,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   function soltarPantalla() {
     if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
   }
-  // El navegador la suelta si cambiás de app; al volver, se pide de nuevo
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && watchId !== null) {
       mantenerPantalla();
@@ -353,7 +375,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   });
 
   // ----- Recorrido -----
-  // Recorrido guardado en el celular (sobrevive a recargas y a salir del sitio)
   const CLAVE_REC = 'recorridoActivo';
   const MAX_REC = 12 * 60 * 60 * 1000;
   function guardarRecorrido() {
@@ -370,7 +391,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   }
 
   function empezarGps() {
-    ultimoGps = Date.now(); errorGps = '';
+    ultimoGps = Date.now(); errorGps = ''; ultimoEnvioOk = true;
     $('info').textContent = 'Buscando ubicación...';
     watchId = navigator.geolocation.watchPosition(mostrar, error, { enableHighAccuracy: true });
     $('btn').textContent = 'Terminar recorrido';
@@ -398,19 +419,19 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     if (watchId === null) {
       const h = $('hora').value;
       if (!h) { $('info').textContent = 'Elegí la hora de salida primero'; return; }
-      // La hora con la que sale también queda publicada para los pasajeros
       db.ref('salidasHoy/' + busId).set({ hora: h, fecha: fechaHoy() }).catch(function () {});
       iniciarRecorrido(h);
     } else {
-      detener(true);
+      if (!confirm('¿Terminar el recorrido actual?')) return;
+      detener(true, false);
     }
   };
 
-  function detener(borrar) {
+  function detener(borrar, forzarLocal) {
     const estabaEnRecorrido = watchId !== null;
-    if (borrar) { borrarRecorrido(); }
+    if (forzarLocal) { borrarRecorrido(); }
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
-    ultima = null; rumbo = null; lugar = ''; ultGeo = null;
+    ultima = null; rumbo = null; lugar = ''; ultGeo = null; ultimaPrecision = null;
     soltarPantalla();
     ultimoGps = 0; errorGps = ''; revisarSenal();
     if (marcador) { mapa.removeLayer(marcador); marcador = null; }
@@ -419,13 +440,14 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     $('info').textContent = '';
     actualizarControles();
     if (borrar && busId) {
-      const tareas = [db.ref('buses/' + busId).remove()];
-      // Al terminar el recorrido, la hora de hoy se borra y vuelve el horario normal
+      const tareas = [db.ref('buses/' + busId).remove().then(function () { borrarRecorrido(); })];
       if (estabaEnRecorrido) {
         $('hora').value = '';
         tareas.push(db.ref('salidasHoy/' + busId).remove().catch(function () {}));
       }
-      return Promise.all(tareas);
+      return Promise.all(tareas).catch(function () {
+        $('info').textContent = '⚠️ Sin internet al finalizar: intentá de nuevo cuando vuelva la señal';
+      });
     }
     pintarEstado();
     return Promise.resolve();
@@ -439,7 +461,6 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     return (Math.atan2(y, x) / r + 360) % 360;
   }
 
-  // Averigua en qué ciudad/barrio está (OpenStreetMap). Máximo 1 consulta cada 20 s y solo si se movió 400 m
   function actualizarLugar(lat, lng) {
     if (buscandoLugar) return;
     const ahora = Date.now();
@@ -451,10 +472,35 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       .then(function (j) {
         const a = (j && j.address) || {};
         const n = a.city || a.town || a.village || a.municipality || a.suburb || a.hamlet || a.neighbourhood || a.county || '';
-        if (n) { lugar = String(n).replace(/^Distrito de /i, ''); }
+        if (n) { lugar = String(n).replace(/^Distrito de /i, ''); pintarTelemetria(); }
       })
       .catch(function () {})
       .finally(function () { buscandoLugar = false; });
+  }
+
+  function publicarPosicion(lat, lng) {
+    db.ref('buses/' + busId).set({
+      lat: lat, lng: lng, hora: Date.now(),
+      rumbo: rumbo,
+      lugar: lugar,
+      inicio: inicio,
+      salida: $('hora').value,
+      numero: (datosBus && datosBus.numero) || '',
+      chapa: (datosBus && datosBus.chapa) || '',
+      anio: (datosBus && datosBus.anio) || '',
+      chofer: (datosBus && datosBus.chofer) || '',
+      guarda: (datosBus && datosBus.guarda) || '',
+      ruta: (datosBus && datosBus.ruta) || ''
+    }).then(function () {
+      ultimoEnvioOk = true;
+      pintarTelemetria();
+    }).catch(function () {
+      ultimoEnvioOk = false;
+      pintarTelemetria();
+      if (watchId !== null) {
+        $('info').textContent = '❌ No se pudo enviar la ubicación. Revisá tu conexión o sesión';
+      }
+    });
   }
 
   function mostrar(pos) {
@@ -462,9 +508,9 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     const lng = pos.coords.longitude;
     const actual = { lat: lat, lng: lng };
     ultimoGps = Date.now(); errorGps = '';
+    ultimaPrecision = pos.coords.accuracy;
     actualizarLugar(lat, lng);
 
-    // Dirección: primero la del celular; si no hay, la calculamos con el punto anterior
     const h = pos.coords.heading;
     if (h != null && !isNaN(h) && pos.coords.speed > 1) {
       rumbo = h;
@@ -477,28 +523,13 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     }
 
     $('info').textContent = 'Transmitiendo · Lat: ' + lat.toFixed(5) + ' | Lng: ' + lng.toFixed(5);
-    db.ref('buses/' + busId).set({
-      lat: lat, lng: lng, hora: Date.now(),
-      rumbo: rumbo,
-      lugar: lugar,
-      inicio: inicio,
-      salida: $('hora').value,
-      numero: datosBus.numero || '',
-      chapa: datosBus.chapa || '',
-      anio: datosBus.anio || '',
-      chofer: datosBus.chofer || '',
-      guarda: datosBus.guarda || '',
-      ruta: datosBus.ruta || ''
-    }).catch(function () {
-      if (watchId !== null) {
-        $('info').textContent = '❌ No se pudo enviar la ubicación. Revisá tu conexión o sesión';
-      }
-    });
+    publicarPosicion(lat, lng);
     if (!marcador) {
-      marcador = L.marker([lat, lng]).addTo(mapa);
+      marcador = L.marker([lat, lng], { icon: iconoChofer(rumbo) }).addTo(mapa);
       mapa.setView([lat, lng], 15);
     } else {
       marcador.setLatLng([lat, lng]);
+      marcador.setIcon(iconoChofer(rumbo));
     }
   }
 
@@ -508,23 +539,29 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
     revisarSenal();
   }
 
-  // ----- Aviso de pérdida de señal -----
-  let conectado = true, ultimoGps = 0, errorGps = '';
-  db.ref('.info/connected').on('value', function (s) { conectado = s.val() === true; revisarSenal(); });
+  // ----- Aviso de pérdida de señal y latido en paradas -----
+  let conectado = true, ultimoGps = 0, errorGps = '', ultimoLatido = 0;
+  db.ref('.info/connected').on('value', function (s) { conectado = s.val() === true; revisarSenal(); pintarTelemetria(); });
   function revisarSenal() {
     const el = $('alertaSenal');
     let t = '';
     if (watchId !== null) {
       if (!conectado) { t = '📵 Sin internet: los pasajeros no te ven. Se retoma solo cuando vuelva la señal.'; }
       else if (errorGps) { t = '📍 ' + errorGps; }
-      else if (ultimoGps && Date.now() - ultimoGps > 30000) {
+      else if (ultimoGps && Date.now() - ultimoGps > 90000) {
         t = '📡 Sin señal de GPS hace ' + Math.round((Date.now() - ultimoGps) / 1000) + ' s. Los pasajeros ven tu última posición.';
+      }
+      // Si el colectivo está detenido y el GPS no emite eventos, refresca la marca de tiempo cada 45 s
+      if (conectado && !errorGps && ultima && Date.now() - ultimoGps > 45000 && Date.now() - ultimoLatido > 45000) {
+        ultimoLatido = Date.now();
+        publicarPosicion(ultima.lat, ultima.lng);
       }
     }
     el.textContent = t;
     el.classList.toggle('oculto', !t);
+    pintarTelemetria();
   }
-  setInterval(revisarSenal, 3000);
+  setInterval(revisarSenal, 5000);
 
   actualizarControles();
 </script>

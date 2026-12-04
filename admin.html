@@ -65,8 +65,8 @@ button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 .etq.azul{background:var(--pri)}
 .etq:not(.gris):not(.naranja):not(.azul)::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pulso 1.8s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.25}}
-.cab,#tarjeta{position:relative}
-.cab::after,#tarjeta::after{content:"";position:absolute;left:18px;right:18px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
+.cab{position:relative}
+.cab::after{content:"";position:absolute;left:18px;right:18px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
 #login{max-width:420px;margin:9vh auto 0;background:#fff;padding:30px 26px 26px;border-radius:var(--r3);box-shadow:0 24px 60px rgba(0,0,0,.35);border-top:6px solid var(--amber)}
 .marca{display:flex;align-items:center;gap:14px;margin-bottom:20px}
 .marca .logo{flex:none;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,var(--sign2),var(--sign));display:grid;place-items:center;font-size:30px;box-shadow:0 6px 16px rgba(12,22,48,.35)}
@@ -86,6 +86,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 .tabs button:hover{background:rgba(255,255,255,.65);color:var(--ink)}
 .tabs button.sel{background:#fff;color:var(--pri);box-shadow:var(--sh1)}
 #btnNuevoCol,#btnNuevaRuta,#calNuevo{margin:4px 0 8px}
+.busq-admin{background:#fff;border-color:var(--line);margin:8px 0 6px}
 .acciones{display:flex;flex-direction:column;gap:6px}
 .tarjeta .hoy{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:14px;background:var(--accbg);border-radius:10px;padding:8px 10px;border:1px solid #ffd9bd}
 .encargado{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
@@ -100,7 +101,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 .vivo{cursor:pointer;transition:box-shadow .15s}
 .vivo:hover{box-shadow:0 0 0 2px var(--pri),var(--sh1)}
 #cerrarBus{float:right;width:auto;min-height:0;background:var(--acc);padding:4px 12px;margin:0 0 4px 8px;font-size:14px;box-shadow:none}
-.num-bus{background:var(--pri);color:#fff;border:2px solid #fff;border-radius:14px;font-weight:700;font-size:14px;text-align:center;line-height:24px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.num-bus{background:var(--pri);color:#fff;border:2px solid #fff;border-radius:14px;font-weight:700;font-size:14px;text-align:center;line-height:24px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45);padding:0 8px}
 .num-bus.sel{background:var(--acc)}
 .salida{background:#fff;border:1.5px solid var(--line);border-radius:var(--r2);padding:14px;margin:12px 0;box-shadow:var(--sh1)}
 .dias{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -167,6 +168,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   <div id="vistaCol">
     <div id="resumen"></div>
     <button id="btnNuevoCol">+ Nuevo colectivo</button>
+    <input id="buscarCol" class="busq-admin" type="search" placeholder="🔍 Filtrar colectivos por número, chapa, chofer o ruta...">
     <div id="listaCol"></div>
   </div>
 
@@ -187,6 +189,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
   <div id="vistaRut" class="oculto">
     <button id="btnNuevaRuta">+ Nueva ruta</button>
+    <input id="buscarRut" class="busq-admin" type="search" placeholder="🔍 Filtrar rutas por ciudad o empresa...">
     <div id="listaRut"></div>
   </div>
 
@@ -295,11 +298,9 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     projectId: "colectivos-7caae",
     appId: "1:419518705953:web:6a20b7cc82f3b1e368ce60"
   };
-  // App con nombre propio: su sesión no se mezcla con la del chofer en el mismo navegador
   const appAdmin = firebase.initializeApp(firebaseConfig, 'admin');
   const db = appAdmin.database();
   const auth = appAdmin.auth();
-  // Segunda conexión, solo para crear cuentas sin cerrar la sesión del administrador
   const auth2 = firebase.initializeApp(firebaseConfig, 'secundaria').auth();
 
   const $ = function (id) { return document.getElementById(id); };
@@ -315,8 +316,8 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   let empresas = {}, rutas = {}, colectivos = {}, asignaciones = {}, salidasHoy = {}, encargados = {};
   let refs = [];
   let editId = null, salidasForm = [], admEmp = null;
-  let esGeneral = false;   // administrador general: ve y edita todo
-  let miEmpresa = null;    // administrador de empresa: solo la suya
+  let esGeneral = false;
+  let miEmpresa = null;
 
   let toastTimer = null;
   function aviso(t) {
@@ -347,7 +348,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
   auth.onAuthStateChanged(function (user) {
     if (!user) { mostrarLogin(); return; }
-    // En admins: true = administrador general; "emp-..." = administrador de esa empresa
     db.ref('admins/' + user.uid).once('value').then(function (s) {
       const v = s.val();
       if (v === true) { esGeneral = true; miEmpresa = null; mostrarApp(); return; }
@@ -394,6 +394,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     empresas = {}; rutas = {}; colectivos = {}; asignaciones = {}; salidasHoy = {}; encargados = {};
     esGeneral = false; miEmpresa = null; editId = null; admEmp = null;
     calMes = null; calDia = null; calEd = null; $('calEditor').innerHTML = '';
+    $('buscarCol').value = ''; $('buscarRut').value = '';
     $('listaCol').innerHTML = ''; $('listaEmp').innerHTML = ''; $('listaRut').innerHTML = '';
     $('app').classList.add('oculto');
     $('login').classList.remove('oculto');
@@ -404,7 +405,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   function ver(v) {
     ['vistaCol', 'vistaCal', 'vistaRut', 'vistaMapa', 'vistaEmp', 'formCol', 'formRuta', 'formAdm'].forEach(function (x) { $(x).classList.toggle('oculto', x !== v); });
     $('tabs').classList.toggle('oculto', v.indexOf('form') === 0);
-    // La pestaña Empresas es solo para el administrador general
     $('tabEmp').classList.toggle('oculto', !esGeneral);
     $('tabRut').classList.toggle('sel', v === 'vistaRut');
     $('tabCol').classList.toggle('sel', v === 'vistaCol');
@@ -417,7 +417,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   $('tabEmp').onclick = function () { ver('vistaEmp'); };
   $('tabRut').onclick = function () { ver('vistaRut'); };
 
-  // Empresas y colectivos que esta cuenta puede administrar
   function misEmpresas() {
     return Object.keys(empresas).filter(function (e) { return esGeneral || e === miEmpresa; });
   }
@@ -435,7 +434,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   const DIAS_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
-  // Ciudades disponibles como terminal: primero las paradas de la ruta, luego otras ciudades cargadas
   function ciudadesDeRutas(rid) {
     const vista = {};
     const deRuta = [];
@@ -479,8 +477,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   }
 
   function vacia() { return { hora: '', terminal: '', tipo: 'todos', dias: [], fecha: '', excepto: [], fijo: false }; }
-  // Cada salida: { hora, terminal, tipo: 'todos' | 'dias' | 'fecha', dias: [0-6], fecha: 'AAAA-MM-DD' }
-  // Las salidas viejas (solo texto "05:20") se leen como "todos los días, sin terminal"
   function salidasLista(c) {
     return Object.values((c && c.salidas) || {}).map(function (s) {
       if (typeof s === 'string') { return { hora: s, terminal: '', tipo: 'todos', dias: [], fecha: '', excepto: [], fijo: false }; }
@@ -506,7 +502,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     }
     return 'todos los días';
   }
-  // Lo que se guarda en Firebase de cada salida
   function itemSalida(s) {
     const item = { hora: s.hora, terminal: String(s.terminal || '').trim(), tipo: s.tipo };
     if (s.tipo === 'dias') { item.dias = s.dias.slice().sort(function (x, y) { return x - y; }); }
@@ -542,8 +537,15 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   }
 
   function pintarColectivos() {
-    const ids = misColectivos();
-    if (!ids.length) { $('listaCol').innerHTML = '<p class="vacio">Todavía no hay colectivos. Tocá "+ Nuevo colectivo" para cargar el primero.</p>'; return; }
+    const q = norm($('buscarCol') ? $('buscarCol').value : '');
+    const ids = misColectivos().filter(function (id) {
+      if (!q) return true;
+      const c = colectivos[id];
+      const emp = empresas[c.empresa] ? empresas[c.empresa].nombre : '';
+      return norm([c.numero, c.chapa, c.chofer, c.guarda, c.ruta, usuarioDe(id), emp].join(' ')).indexOf(q) >= 0;
+    });
+    if (!misColectivos().length) { $('listaCol').innerHTML = '<p class="vacio">Todavía no hay colectivos. Tocá "+ Nuevo colectivo" para cargar el primero.</p>'; return; }
+    if (!ids.length) { $('listaCol').innerHTML = '<p class="vacio">No hay colectivos que coincidan con la búsqueda.</p>'; return; }
     const grupos = {};
     ids.forEach(function (id) { const e = colectivos[id].empresa || ''; (grupos[e] = grupos[e] || []).push(id); });
     let html = '';
@@ -555,7 +557,9 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
         const cambio = (o && o.fecha === fechaHoy())
           ? '<div class="hoy">🕒 Cambio para hoy: <b>' + esc(o.hora) + ' hs</b> ' +
             '<button class="chico sec" data-quitar-hoy="' + esc(id) + '">Quitar</button></div>' : '';
-        html += '<div class="tarjeta"><div class="txt"><b>🚌 N° ' + esc(c.numero) + '</b> · ' + esc(c.chapa) +
+        const enVivo = buses[id] && Date.now() - buses[id].hora < MAX_SIN_SENAL;
+        html += '<div class="tarjeta' + (enVivo ? ' vivo' : '') + '"><div class="txt"><b>🚌 N° ' + esc(c.numero) + '</b> · ' + esc(c.chapa) +
+          (enVivo ? ' <span class="etq">En recorrido</span>' : '') +
           '<br><small>' + esc(c.ruta) + '</small>' +
           '<br><small>Conductor: ' + esc(c.chofer || '-') + ' · Guarda: ' + esc(c.guarda || '-') + '</small>' +
           '<br><small>Usuario: ' + esc(usuarioDe(id) || 'sin usuario') + (c.horarioFijo ? ' · 📌 Horario fijo' : '') + '</small>' +
@@ -568,6 +572,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     });
     $('listaCol').innerHTML = html;
   }
+  $('buscarCol').addEventListener('input', pintarColectivos);
 
   function pintarEmpresas() {
     const eids = Object.keys(empresas);
@@ -653,7 +658,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   // ----- Administradores de empresa -----
   $('btnCancelarAdm').onclick = function () { ver('vistaEmp'); };
 
-  // Crea la cuenta (o entra a la existente) para conocer su UID
   function uidDeCuenta(u, clave) {
     const correo = u + '@colectivos.app';
     return auth2.createUserWithEmailAndPassword(correo, clave).catch(function (e) {
@@ -727,14 +731,12 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     $('fUsuario').value = id ? usuarioDe(id) : '';
     $('fClave').value = '';
     salidasForm = salidasLista(c);
-    // Los colectivos viejos con "horario fijo" general pasan a tener cada horario marcado como fijo
     if (c.horarioFijo) { salidasForm.forEach(function (s) { s.fijo = true; }); }
     pintarSalidas();
     $('btnEliminar').classList.toggle('oculto', !id);
     ver('formCol');
   }
 
-  // Rutas que puede usar una empresa: las generales y las propias
   function llenarRutas(elegida) {
     const emp = esGeneral ? $('fEmp').value : miEmpresa;
     $('fRuta').innerHTML = '<option value="">Elegí la ruta</option>' + Object.keys(rutas).filter(function (rid) {
@@ -776,7 +778,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
         '</div>';
     }).join('') || '<p class="vacio">Sin horarios cargados.</p>';
   }
-  // Selector de hora (lista de horas y lista de minutos) para el formulario del colectivo
   function selHoraForm(s) {
     const p = String(s.hora || '').split(':');
     const hv = s._h != null ? s._h : (p[0] || ''), mv = s._m != null ? s._m : (p[1] || '');
@@ -832,7 +833,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     if (q) { salidasForm.splice(Number(q.dataset.quitar), 1); pintarSalidas(); }
   });
 
-  // Nunca repite un identificador, para no pisar otro colectivo
   function nuevoId(numero, emp) {
     let id = 'bus' + numero, n = 2;
     if (colectivos[id]) { id = 'bus' + numero + '_' + emp; }
@@ -844,7 +844,13 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     return auth2.createUserWithEmailAndPassword(u + '@colectivos.app', clave).then(function () {
       return auth2.signOut().then(function () { return 'cuenta creada'; });
     }).catch(function (e) {
-      if (e.code === 'auth/email-already-in-use') return 'la cuenta ya existía, su contraseña no cambió';
+      if (e.code === 'auth/email-already-in-use') {
+        return auth2.signInWithEmailAndPassword(u + '@colectivos.app', clave).then(function () {
+          return auth2.signOut().then(function () { return 'cuenta verificada'; });
+        }).catch(function () {
+          throw new Error('Ese usuario ya existe en el sistema y la contraseña no coincide. Dejá la contraseña vacía solo si es tuyo, o elegí otro usuario');
+        });
+      }
       if (e.code === 'auth/weak-password') throw new Error('La contraseña debe tener al menos 6 caracteres');
       if (e.code === 'auth/network-request-failed') throw new Error('Sin conexión a internet');
       throw new Error('No se pudo crear la cuenta del chofer');
@@ -870,11 +876,14 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     if (otroBus && otroBus !== editId && colectivos[otroBus]) {
       aviso('Ese usuario ya está asignado a otro colectivo'); return;
     }
+    if (usuario && esGeneral && Object.keys(encargados).some(function (x) { return Object.values(encargados[x]).indexOf(usuario) >= 0; })) {
+      aviso('Ese usuario corresponde a un administrador de empresa. Elegí otro'); return;
+    }
 
     const horas = [], vistos = {};
     for (let i = 0; i < salidasForm.length; i++) {
       const s = salidasForm[i];
-      if (!s.hora) continue;   // fila sin hora: se ignora
+      if (!s.hora) continue;
       if (!String(s.terminal || '').trim()) { aviso('Elegí o escribí la terminal de salida del horario de las ' + s.hora); return; }
       if (s.tipo === 'dias' && !s.dias.length) { aviso('Marcá al menos un día de la semana para las ' + s.hora); return; }
       if (s.tipo === 'fecha' && !s.fecha) { aviso('Elegí la fecha del horario de las ' + s.hora); return; }
@@ -940,7 +949,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
   function fechaISO(y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
   function dowDe(f) { const p = f.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay(); }
-  // ¿Esta salida corresponde a ese día? (respeta los días que se quitaron)
   function aplicaDia(s, f) {
     if ((s.excepto || []).indexOf(f) >= 0) return false;
     if (s.tipo === 'fecha') return s.fecha === f;
@@ -961,7 +969,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     if ($('vistaCal').classList.contains('oculto')) return;
     if (!calMes) { const n = new Date(); calMes = { y: n.getFullYear(), m: n.getMonth() }; calDia = fechaHoy(); }
     const y = calMes.y, m = calMes.m, hoy = fechaHoy();
-    const vacios = (new Date(y, m, 1).getDay() + 6) % 7;   // la semana empieza en lunes
+    const vacios = (new Date(y, m, 1).getDay() + 6) % 7;
     const dias = new Date(y, m + 1, 0).getDate();
     const listas = misColectivos().map(function (id) { return salidasLista(colectivos[id]); });
 
@@ -1010,7 +1018,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     if (d) { calDia = d.dataset.dia; cerrarEditorCal(); pintarCalendario(); }
   });
 
-  // Guarda la lista completa de salidas de un colectivo
   function guardarSalidas(id, lista, msg) {
     const datos = lista.map(itemSalida).sort(function (x, y) { return x.hora < y.hora ? -1 : (x.hora > y.hora ? 1 : 0); });
     return db.ref('colectivos/' + id + '/salidas').set(datos.length ? datos : null).then(function () {
@@ -1045,7 +1052,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
   function cerrarEditorCal() { calEd = null; $('calEditor').innerHTML = ''; }
 
-  // Selector de hora: una lista para la hora y otra para los minutos
   function selHora(v) {
     const p = String(v || '').split(':');
     const dos = function (n) { return String(n).padStart(2, '0'); };
@@ -1114,7 +1120,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     }
   });
 
-  // Paso 1: revisa los datos y pregunta si el horario es fijo
   $('calEditor').addEventListener('click', function (e) {
     if (e.target.id === 'calCancelar') { cerrarEditorCal(); return; }
     if (e.target.id !== 'calGuardar' || !calEd) return;
@@ -1141,7 +1146,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   $('mSi').onclick = function () { confirmarEditorCal(true); };
   $('mNo').onclick = function () { confirmarEditorCal(false); };
 
-  // Paso 2: guarda con la respuesta elegida
   function confirmarEditorCal(fijo) {
     $('modalFijo').classList.add('oculto');
     if (!calEd || !calEd.pend) return;
@@ -1157,7 +1161,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
       const s = lista[calEd.i];
       if (!s) { aviso('Ese horario ya no existe'); cerrarEditorCal(); return; }
       if (s.tipo === 'fecha' || p.alcance === 'todas') { s.hora = p.hora; s.terminal = p.term; s.fijo = fijo; }
-      else { s.excepto.push(calDia); lista.push(nueva); }   // solo ese día: se saca de la serie y se crea uno suelto
+      else { s.excepto.push(calDia); lista.push(nueva); }
     }
     $('calGuardar').disabled = true;
     guardarSalidas(id, lista, fijo ? '✅ Horario guardado como fijo 📌' : '✅ Horario guardado').then(function (ok) {
@@ -1176,9 +1180,17 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   }
 
   function pintarRutas() {
-    const ids = Object.keys(rutas).filter(function (rid) {
+    const q = norm($('buscarRut') ? $('buscarRut').value : '');
+    const visibles = Object.keys(rutas).filter(function (rid) {
       return esGeneral || !rutas[rid].empresa || rutas[rid].empresa === miEmpresa;
     });
+    const ids = visibles.filter(function (rid) {
+      if (!q) return true;
+      const e = empresas[rutas[rid].empresa];
+      const txt = [etiquetaRuta(rid), e ? e.nombre : 'Ruta general'].concat(paradasDe(rid).map(function (p) { return p.nombre; })).join(' ');
+      return norm(txt).indexOf(q) >= 0;
+    });
+    if (!visibles.length) { $('listaRut').innerHTML = '<p class="vacio">Todavía no hay rutas.</p>'; return; }
     $('listaRut').innerHTML = ids.map(function (rid) {
       const e = empresas[rutas[rid].empresa];
       return '<div class="tarjeta"><div class="txt"><b>' + esc(etiquetaRuta(rid)) + '</b>' +
@@ -1188,8 +1200,9 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
           ? '<div class="acciones"><button class="chico" data-editar-ruta="' + esc(rid) + '">Editar</button>' +
             '<button class="chico rojo" data-borrar-ruta="' + esc(rid) + '">Eliminar</button></div>' : '') +
         '</div>';
-    }).join('') || '<p class="vacio">Todavía no hay rutas.</p>';
+    }).join('') || '<p class="vacio">No hay rutas que coincidan con la búsqueda.</p>';
   }
+  $('buscarRut').addEventListener('input', pintarRutas);
 
   $('listaRut').addEventListener('click', function (e) {
     const ed = e.target.closest('[data-editar-ruta]');
@@ -1220,7 +1233,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     }).join('');
     $('rEmp').value = rid ? (r.empresa || '') : (desdeCol ? $('fEmp').value : '');
     $('cajaRutaEmp').classList.toggle('oculto', !esGeneral);
-    // Ciudades ya cargadas, para elegirlas de la lista
     const nombres = {};
     Object.keys(rutas).forEach(function (x) { paradasDe(x).forEach(function (p) { nombres[p.nombre] = true; }); });
     $('ciudades').innerHTML = Object.keys(nombres).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
@@ -1281,7 +1293,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   $('btnCiudad').onclick = function () {
     const q = $('rCiudad').value.trim();
     if (!q) { aviso('Escribí el nombre de la ciudad'); return; }
-    // Si la ciudad ya está cargada en otra ruta, se reutiliza su ubicación
     let ya = null;
     Object.keys(rutas).forEach(function (x) {
       paradasDe(x).forEach(function (p) { if (!ya && norm(p.nombre) === norm(q)) { ya = p; } });
@@ -1324,7 +1335,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     }
     const up = {};
     up['rutas/' + id] = { nombre: nombre, empresa: emp || null, paradas: paradasForm };
-    // Los colectivos que usan la ruta muestran el nombre nuevo
     usanRuta(id).forEach(function (b) { up['colectivos/' + b + '/ruta'] = nombre; });
     $('btnGuardarRuta').disabled = true;
     db.ref().update(up).then(function () {
@@ -1334,10 +1344,10 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
       .finally(function () { $('btnGuardarRuta').disabled = false; });
   };
 
-  // ----- Mapa en vivo (solo los colectivos que esta cuenta administra) -----
+  // ----- Mapa en vivo -----
   let buses = {}, busSel = null, mapaVivo = null, encuadrado = false;
   const marcas = {};
-  const MAX_SIN_SENAL = 10 * 60 * 1000; // igual que en la página del pasajero
+  const MAX_SIN_SENAL = 10 * 60 * 1000;
 
   function enRecorrido() {
     return misColectivos().filter(function (id) {
@@ -1368,17 +1378,15 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     encuadrado = true;
   }
 
-  // ----- Ruta del colectivo seleccionado: gris = ya recorrido, naranja = lo que falta -----
   const geometrias = {};
   let capaRuta = null;
 
-  // Trazado por las calles; si el servicio falla, une las paradas con líneas rectas
   function obtenerTrazado(ps) {
     const clave = ps.map(function (p) { return p.lng + ',' + p.lat; }).join(';');
     if (!geometrias[clave]) {
       const recta = ps.map(function (p) { return [p.lat, p.lng]; });
       geometrias[clave] = fetch('https://router.project-osrm.org/route/v1/driving/' + clave + '?overview=full&geometries=geojson')
-        .then(function (res) { return res.json(); })
+        .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
         .then(function (j) { return j.routes[0].geometry.coordinates.map(function (c) { return [c[1], c[0]]; }); })
         .catch(function () { delete geometrias[clave]; return recta; });
     }
@@ -1398,7 +1406,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     borrarRuta();
     const capaNueva = capaRuta = { clave: clave };
     t.promesa.then(function (g) {
-      if (capaRuta !== capaNueva) return; // cambió la selección mientras cargaba
+      if (capaRuta !== capaNueva) return;
       const grupo = L.layerGroup().addTo(mapaVivo);
       capaNueva.grupo = grupo;
       capaNueva.geo = g;
@@ -1427,8 +1435,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     capaRuta.falta.setLatLngs([[b.lat, b.lng]].concat(g.slice(k + 1)));
   }
 
-  // ----- Cálculo de tiempos -----
-  // 45 -> "45 min" · 75 -> "1 h 15 min"
   function duracion(min) {
     const m = Math.max(0, Math.round(min));
     if (m < 1) return 'menos de 1 min';
@@ -1439,7 +1445,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     const d = new Date(Date.now() + min * 60000);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
-  // Minutos desde que inició el recorrido (si falta el dato, desde la hora de salida)
   function minutosEnViaje(b) {
     if (b.inicio) return Math.max(0, (Date.now() - b.inicio) / 60000);
     const p = String(b.salida || '').split(':');
@@ -1448,21 +1453,26 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     d.setHours(Number(p[0]), Number(p[1]), 0, 0);
     return d <= new Date() ? (Date.now() - d) / 60000 : null;
   }
-  // En qué kilómetro de la ruta está un punto, y a qué distancia de ella
-  function enRuta(g, p, distancia) {
-    let total = 0, aqui = 0, lejos = Infinity;
-    g.forEach(function (q, i) {
-      if (i) { total += distancia(g[i - 1], q) / 1000; }
-      const d = distancia(q, [p.lat, p.lng]) / 1000;
-      if (d < lejos) { lejos = d; aqui = total; }
-    });
-    return { km: aqui, lejos: lejos, total: total };
+  // Proyección continua sobre segmentos de la ruta
+  function enRuta(g, p) {
+    if (!g || !g.length) return { km: 0, lejos: Infinity, total: 0 };
+    const k = 111.32, c = Math.cos(p.lat * Math.PI / 180), px = p.lng * k * c, py = p.lat * k;
+    let acum = 0, mejor = { lejos: Infinity, km: 0 };
+    for (let i = 1; i < g.length; i++) {
+      const ax = g[i - 1][1] * k * c, ay = g[i - 1][0] * k, dx = g[i][1] * k * c - ax, dy = g[i][0] * k - ay;
+      const L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+      let t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d < mejor.lejos) { mejor = { lejos: d, km: acum + t * L }; }
+      acum += L;
+    }
+    return { km: mejor.km, lejos: mejor.lejos, total: acum };
   }
   function horaDe(t) {
     const d = new Date(t);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
-  // Hora real en que inició; si difiere de la programada, muestra las dos
   function textoSalida(b) {
     if (!b.inicio) return (b.salida || '-') + ' hs';
     const real = horaDe(b.inicio);
@@ -1472,7 +1482,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     const distinta = p.length === 2 && Math.abs(d - b.inicio) > 5 * 60000;
     return real + ' hs' + (distinta ? ' (programada ' + b.salida + ')' : '');
   }
-  // "En X", "Cerca de X" o "Entre X y Y" según dónde está sobre la ruta
   function lugarEnRuta(b, ps, g) {
     let cerca = null, d = Infinity;
     ps.forEach(function (p) {
@@ -1482,9 +1491,9 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     if (!cerca) return '';
     if (d < 3000) return 'En ' + cerca.nombre;
     if (d < 10000 || !g || g.length < 2) return 'Cerca de ' + cerca.nombre;
-    const aqui = enRuta(g, b, distanciaM).km;
+    const aqui = enRuta(g, b).km;
     for (let i = 1; i < ps.length; i++) {
-      if (enRuta(g, ps[i], distanciaM).km >= aqui) return 'Entre ' + ps[i - 1].nombre + ' y ' + ps[i].nombre;
+      if (enRuta(g, ps[i]).km >= aqui) return 'Entre ' + ps[i - 1].nombre + ' y ' + ps[i].nombre;
     }
     return 'Cerca de ' + cerca.nombre;
   }
@@ -1493,10 +1502,10 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     const destino = ps.length ? ps[ps.length - 1].nombre : 'el destino';
     let falta = 'Calculando...', pie = '', hecho = '', avance = null;
     if (g && g.length > 1) {
-      const r = enRuta(g, b, distanciaM);
-      const resto = r.total - r.km;
-      avance = r.total ? Math.round(r.km / r.total * 100) : 0;
-      hecho = Math.round(r.km) + ' km de la ruta';
+      const r = enRuta(g, b);
+      const resto = Math.max(0, r.total - r.km);
+      avance = r.total ? Math.min(100, Math.max(0, Math.round(r.km / r.total * 100))) : 0;
+      hecho = Math.round(r.km) + ' de ' + Math.round(r.total) + ' km';
       if (resto < 0.3) { falta = 'Llegando'; }
       else {
         const min = resto / kmh * 60;
@@ -1511,7 +1520,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
   function distanciaM(a, b) { return mapaVivo.distance(a, b); }
 
-  // Velocidad medida en los últimos 5 minutos; si hay pocos datos, 40 km/h
   const historia = {};
   function registrarPosiciones() {
     Object.keys(historia).forEach(function (id) { if (!buses[id]) delete historia[id]; });
@@ -1539,7 +1547,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     ids.forEach(function (id) {
       const b = buses[id];
       const icono = L.divIcon({
-        className: '', iconSize: [48, 28], iconAnchor: [24, 14],
+        className: '', iconSize: [56, 28], iconAnchor: [28, 14],
         html: '<div class="num-bus' + (id === busSel ? ' sel' : '') + '">🚌 ' + esc(colectivos[id].numero) + '</div>'
       });
       if (!marcas[id]) {
@@ -1572,7 +1580,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
 
     $('listaVivos').innerHTML = ids.map(function (id) {
       return '<div class="tarjeta vivo" data-vivo="' + esc(id) + '"><div class="txt"><b>🚌 N° ' + esc(colectivos[id].numero) + '</b> · ' +
-        esc(colectivos[id].ruta) + '<br><small>' + esc(cercaDe(id)) + '</small></div></div>';
+        esc(colectivos[id].ruta) + '<br><small>' + esc(cercaDe(id)) + ' · hace ' + hace(buses[id].hora) + '</small></div></div>';
     }).join('') || '<p class="vacio">Ningún colectivo está en recorrido ahora.</p>';
   }
 
@@ -1594,7 +1602,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     busSel = null;
     pintarMapa(true);
   };
-  // La ✕ quita la selección y vuelve a mostrar todos
   $('infoBus').addEventListener('click', function (e) {
     if (e.target.closest('#cerrarBus')) { busSel = null; pintarMapa(true); }
   });
@@ -1603,7 +1610,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     const f = e.target.closest('[data-vivo]');
     if (f) { elegirBus(f.dataset.vivo); }
   });
-  // ----- Resumen del día y alertas -----
+
   function pintarResumen() {
     if (!$('resumen')) return;
     const hoy = fechaHoy(), n = new Date(), ahora = n.getHours() * 60 + n.getMinutes();
@@ -1631,8 +1638,6 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
       al.map(function (t) { return '<div class="alerta">⚠️ ' + esc(t) + '</div>'; }).join('');
   }
   setInterval(pintarResumen, 30000);
-
-  // Actualiza la antigüedad de la señal y quita los que dejaron de transmitir
   setInterval(function () { pintarMapa(false); }, 5000);
 </script>
 </body>
