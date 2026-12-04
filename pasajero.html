@@ -3,8 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a30">
+<meta name="theme-color" content="#0c1630">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Colectivos">
 <title>Colectivos en vivo</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c1630'/%3E%3Crect x='14' y='12' width='36' height='38' rx='9' fill='%23ffb84d'/%3E%3Crect x='19' y='18' width='26' height='13' rx='3' fill='%231a2d63'/%3E%3Ccircle cx='22' cy='40' r='3.5' fill='%230c1630'/%3E%3Ccircle cx='42' cy='40' r='3.5' fill='%230c1630'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -73,6 +78,8 @@ body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 .hero-ctrl{display:flex;align-items:center;gap:6px;flex:none}
 .btn-tema{width:34px;min-height:34px;height:34px;padding:0;margin:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:16px;box-shadow:none}
 .btn-tema:hover{background:rgba(255,255,255,.26)}
+.btn-instalar{width:100%;margin:10px 0 0;min-height:38px;padding:7px 12px;font-size:13px;border-radius:10px;background:rgba(255,184,77,.18);color:var(--amber);border:1px solid rgba(255,184,77,.4);box-shadow:none}
+.btn-instalar:hover{background:rgba(255,184,77,.3)}
 .red-pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;white-space:nowrap}
 .red-pill i{width:8px;height:8px;border-radius:50%;background:#4ade80;display:block}
 .red-pill.off i{background:var(--amber)}
@@ -201,6 +208,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
           <button id="btnTema" class="btn-tema" type="button" aria-label="Cambiar modo noche" title="Modo noche">🌙</button>
         </div>
       </div>
+      <button id="btnInstalar" class="btn-instalar oculto" type="button">📲 Instalar app en tu celular</button>
     </div>
 
     <div id="detalle" class="oculto"></div>
@@ -1420,10 +1428,20 @@ body.oscuro .parada-item::before{background:#2d3d66}
   function notificar(titulo, cuerpo, id) {
     mostrarToast(titulo + ': ' + cuerpo.split('\n')[0], 20000);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try {
-        const noti = new Notification(titulo, { body: cuerpo, tag: titulo + id });
-        noti.onclick = function () { window.focus(); if (seleccionado !== id) seleccionar(id); };
-      } catch (e) {}
+      if (swReg && swReg.showNotification) {
+        swReg.showNotification(titulo, {
+          body: cuerpo,
+          tag: titulo + id,
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          data: { busId: id }
+        }).catch(function () {});
+      } else {
+        try {
+          const noti = new Notification(titulo, { body: cuerpo, tag: titulo + id, icon: './icon-192.png' });
+          noti.onclick = function () { window.focus(); if (seleccionado !== id) seleccionar(id); };
+        } catch (e) {}
+      }
     }
   }
 
@@ -1543,6 +1561,41 @@ body.oscuro .parada-item::before{background:#2d3d66}
 
   setInterval(actualizarSenal, 1000);
   setInterval(function () { revisarLlegadas(); revisarAvisos(); revisarSalidas(); actualizarMarcadores(); actualizarRuta(); render(); }, 30000);
+
+  // ----- PWA: Service Worker e instalación -----
+  let swReg = null, promptInstalar = null;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').then(function (r) { swReg = r; }).catch(function () {});
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      const id = e.data && e.data.tipo === 'seleccionarBus' && e.data.busId;
+      if (id && colectivos[id]) { seleccionado = null; seleccionar(id); }
+    });
+  }
+  const enStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (!enStandalone && esIOS && $('btnInstalar')) {
+    $('btnInstalar').classList.remove('oculto');
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    promptInstalar = e;
+    if (!enStandalone && $('btnInstalar')) { $('btnInstalar').classList.remove('oculto'); }
+  });
+  window.addEventListener('appinstalled', function () {
+    promptInstalar = null;
+    if ($('btnInstalar')) { $('btnInstalar').classList.add('oculto'); }
+    mostrarToast('✅ ¡App instalada!');
+  });
+  if ($('btnInstalar')) {
+    $('btnInstalar').onclick = function () {
+      if (promptInstalar) {
+        promptInstalar.prompt();
+        promptInstalar.userChoice.then(function () { promptInstalar = null; }).catch(function () {});
+      } else if (esIOS) {
+        mostrarToast('En iPhone/iPad: tocá Compartir ⬆️ en Safari y luego "Agregar a pantalla de inicio"', 9000);
+      }
+    };
+  }
 </script>
 </body>
 </html>
