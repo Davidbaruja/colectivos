@@ -15,7 +15,6 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--f);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;background:radial-gradient(900px 340px at 50% -140px,#d9e2fb,transparent 72%),var(--bg) no-repeat}
-body:has(#login:not(.oculto)){background:radial-gradient(700px 420px at 85% -80px,rgba(255,184,77,.28),transparent 70%),linear-gradient(165deg,#0c1630 0%,#1a2d63 100%) no-repeat}
 h2,h3{font-family:var(--fd);letter-spacing:-.01em}
 h2{font-size:23px;margin:0;font-weight:700;line-height:1.2}
 h3{font-size:15px;font-weight:600;color:var(--mut);margin:22px 2px 8px}
@@ -40,9 +39,6 @@ button.rojo.chico:hover{background:#f9d6d3}
 button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 .fila{display:flex;gap:8px;align-items:center}
 .oculto{display:none!important}
-#error{color:var(--bad);font-size:14px;margin:10px 0 0}
-#error:empty{display:none}
-#error:not(:empty){background:var(--badbg);padding:10px 12px;border-radius:10px;font-weight:500;border-left:4px solid var(--bad)}
 .tiempos{display:flex;gap:8px;margin:12px 0 6px}
 .tiempos div{flex:1;background:#fff;border-radius:14px;padding:12px 8px;text-align:center;box-shadow:var(--sh1);border-bottom:3px solid var(--amber)}
 .tiempos small{display:block;color:var(--mut);font-size:12px;line-height:1.3}
@@ -64,14 +60,6 @@ button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 .etq.azul{background:var(--pri)}
 .etq:not(.gris):not(.naranja):not(.azul)::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pulso 1.8s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.25}}
-.cab,#tarjeta{position:relative}
-.cab::after,#tarjeta::after{content:"";position:absolute;left:18px;right:18px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
-#login{max-width:420px;margin:9vh auto 0;background:#fff;padding:30px 26px 26px;border-radius:var(--r3);box-shadow:0 24px 60px rgba(0,0,0,.35);border-top:6px solid var(--amber)}
-.marca{display:flex;align-items:center;gap:14px;margin-bottom:20px}
-.marca .logo{flex:none;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,var(--sign2),var(--sign));display:grid;place-items:center;font-size:30px;box-shadow:0 6px 16px rgba(12,22,48,.35)}
-.marca h2{font-size:25px}
-.marca p{margin:2px 0 0;color:var(--mut);font-size:14px}
-#btnLogin{margin-top:14px;min-height:52px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 html,body{height:100%}
@@ -184,6 +172,7 @@ body{background:var(--bg)}
   let filtro = null, empresaAbierta = null;
   let miPos = null, miMarcador = null;
   let activosPrevios = null, centrado = false;
+  let iniciosAvisados = {};
   let avisos = cargar('avisos');        // campanita de cada colectivo
   let minAvisos = cargar('minAvisos');  // minutos de aviso de cada colectivo
   let enviados = cargar('enviados');    // avisos de "está por salir" ya mandados hoy
@@ -203,15 +192,6 @@ body{background:var(--bg)}
     return paradasDe(rid).findIndex(function (s) {
       return norm(s.nombre).indexOf(q) >= 0 || (qb && baseNombre(s.nombre) === qb);
     });
-  }
-
-  function paradaCercana(rid, p) {
-    let mejor = null;
-    paradasDe(rid).forEach(function (s, i) {
-      const d = km(s, p);
-      if (!mejor || d < mejor.d) { mejor = { i: i, nombre: s.nombre, d: d }; }
-    });
-    return mejor;
   }
 
   function dondeEsta(id) {
@@ -400,20 +380,35 @@ body{background:var(--bg)}
     return !!(o && o.hora && o.fecha === fechaHoy());
   }
 
-  function proximaSalida(id) {
+  function proximaSalidaObj(id) {
     const n = new Date();
     const hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
     const hoy = salidasDe(id).filter(function (s) { return s.hora >= hm; })[0];
-    if (hoy) return etiquetaSalida(hoy);
+    if (hoy) return { s: hoy, texto: etiquetaSalida(hoy) };
     const todas = normSalidas(colectivos[id] || {});
     for (let i = 1; i <= 14; i++) {
       const d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + i);
       const l = todas.filter(function (s) { return aplicaEn(s, d); });
       if (l.length) {
-        return etiquetaSalida(l[0]) + ' (' + (i === 1 ? 'mañana' : DIAS_LARGO[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1)) + ')';
+        return {
+          s: l[0],
+          texto: etiquetaSalida(l[0]) + ' (' + (i === 1 ? 'mañana' : DIAS_LARGO[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1)) + ')'
+        };
       }
     }
-    return '';
+    return null;
+  }
+
+  function proximaSalida(id) {
+    const p = proximaSalidaObj(id);
+    return p ? p.texto : '';
+  }
+
+  function esSalidaFija(id) {
+    const c = colectivos[id] || {};
+    if (c.horarioFijo) return true;
+    const p = proximaSalidaObj(id);
+    return !!(p && p.s && p.s.fijo);
   }
 
   // Todos los horarios cargados, con sus días
@@ -456,18 +451,9 @@ body{background:var(--bg)}
     if (geometrias[rid]) return geometrias[rid];
     if (rid && !pidiendoGeo[rid]) {
       pidiendoGeo[rid] = true;
-      obtenerGeometria(rid).then(function () { render(); });
+      obtenerGeometria(rid).then(function () { delete pidiendoGeo[rid]; render(); });
     }
     return null;
-  }
-
-  function indiceCercano(g, p) {
-    let k = 0, mejor = Infinity;
-    g.forEach(function (q, i) {
-      const d = Math.pow(q[0] - p.lat, 2) + Math.pow(q[1] - p.lng, 2);
-      if (d < mejor) { mejor = d; k = i; }
-    });
-    return k;
   }
 
   function velocidadUsada(id) {
@@ -564,13 +550,13 @@ body{background:var(--bg)}
     if (ps.length < 2) return Promise.resolve(recta);
     const coords = ps.map(function (p) { return p.lng + ',' + p.lat; }).join(';');
     return fetch('https://router.project-osrm.org/route/v1/driving/' + coords + '?overview=full&geometries=geojson')
-      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) { throw new Error(); } return r.json(); })
       .then(function (j) {
         const g = j.routes[0].geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
         geometrias[rid] = g;
         return g;
       })
-      .catch(function () { geometrias[rid] = recta; return recta; });
+      .catch(function () { return recta; });
   }
 
   function borrarRuta() {
@@ -653,7 +639,7 @@ body{background:var(--bg)}
     } else {
       estado = '<span class="etq gris">Sale ' + esc(proximaSalida(id) || 'sin horario') + '</span>' +
         (horarioCambiado(id) ? ' <span class="etq naranja">🕒 Cambió hoy</span>'
-          : (c.horarioFijo ? ' <span class="etq azul">📌 Horario fijo</span>' : ''));
+          : (esSalidaFija(id) ? ' <span class="etq azul">📌 Horario fijo</span>' : ''));
     }
     return '<div class="bus-fila' + (id === seleccionado ? ' sel' : '') + '" data-id="' + esc(id) + '">' +
       '<div class="txt"><b>🚌 N° ' + esc(c.numero) + '</b> ' +
@@ -754,7 +740,7 @@ body{background:var(--bg)}
         'Hoy: ' + esc(salidasDe(id).map(etiquetaSalida).join(', ') || 'no hay salidas') + '<br>' +
         horariosCompletos(c) +
         (horarioCambiado(id) ? '<br><small>🕒 El chofer cambió el horario de hoy</small>'
-          : (c.horarioFijo ? '<br><small>📌 Horario fijo</small>' : ''));
+          : (esSalidaFija(id) ? '<br><small>📌 Horario fijo</small>' : ''));
     }
     h += '<button class="sec" data-compartir="' + esc(id) + '">🔗 Compartir este colectivo</button>';
     box.innerHTML = h;
@@ -1007,8 +993,7 @@ body{background:var(--bg)}
     minAvisos[id] = Number(sel.value);
     guardar('minAvisos', minAvisos);
     const c = colectivos[id] || {};
-    mostrarToast('N° ' + c.numero + ': te avisamos ' + sel.options[sel.selectedIndex].text + ' antes de salir' +
-      '');
+    mostrarToast('N° ' + c.numero + ': te avisamos ' + sel.options[sel.selectedIndex].text + ' antes de salir');
     sel.blur();
     revisarSalidas();
     render();
@@ -1017,9 +1002,6 @@ body{background:var(--bg)}
   // ----- Campanita: avisos -----
   function cargar(k) {
     try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; }
-  }
-  function cargarTexto(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
   }
   function guardar(k, v) {
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {}
@@ -1067,8 +1049,10 @@ body{background:var(--bg)}
     const ahora = activos();
     if (activosPrevios) {
       ahora.forEach(function (id) {
-        if (activosPrevios.indexOf(id) < 0 && suscrito(id)) {
-          const b = buses[id];
+        const b = buses[id];
+        const viaje = String((b && b.inicio) || fechaHoy() + (b && b.salida || ''));
+        if (activosPrevios.indexOf(id) < 0 && suscrito(id) && iniciosAvisados[id] !== viaje) {
+          iniciosAvisados[id] = viaje;
           notificar('🚌 Inicio de recorrido',
             infoBus(id) + '\nSalió ' + (b.salida || '') + ' hs · ' + dondeEsta(id), id);
         }
@@ -1085,7 +1069,6 @@ body{background:var(--bg)}
     Object.keys(enviados).forEach(function (k) { if (k.indexOf(hoy) !== 0) delete enviados[k]; });
     Object.keys(colectivos).forEach(function (id) {
       if (!suscrito(id) || estaActivo(id)) return;
-      const c = colectivos[id];
       salidasDe(id).forEach(function (s) {
         const p = String(s.hora).split(':');
         const salida = new Date(n.getFullYear(), n.getMonth(), n.getDate(), Number(p[0]), Number(p[1]));
@@ -1120,7 +1103,6 @@ body{background:var(--bg)}
     toastTimer = setTimeout(function () { el.classList.add('oculto'); }, ms || 5000);
   }
 
-  // ----- Escuchar Firebase en tiempo real -----
   // ----- Trayectos favoritos -----
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem('favs') || '[]'); } catch (e) { favs = []; }
@@ -1175,7 +1157,12 @@ body{background:var(--bg)}
   });
 
   db.ref('empresas').on('value', function (s) { empresas = s.val() || {}; render(); });
-  db.ref('rutas').on('value', function (s) { rutas = s.val() || {}; llenarParadas(); render(); abrirFavorito(); });
+  db.ref('rutas').on('value', function (s) {
+    rutas = s.val() || {};
+    Object.keys(geometrias).forEach(function (k) { delete geometrias[k]; });
+    Object.keys(pidiendoGeo).forEach(function (k) { delete pidiendoGeo[k]; });
+    llenarParadas(); render(); abrirFavorito();
+  });
   db.ref('colectivos').on('value', function (s) {
     colectivos = s.val() || {};
     actualizarMarcadores();

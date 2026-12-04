@@ -343,6 +343,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
       }
     });
   };
+  $('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnLogin').click(); });
 
   auth.onAuthStateChanged(function (user) {
     if (!user) { mostrarLogin(); return; }
@@ -433,7 +434,50 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const DIAS_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
-  const TERMINALES = ['Asunción', 'Ybycuí'];
+
+  // Ciudades disponibles como terminal: primero las paradas de la ruta, luego otras ciudades cargadas
+  function ciudadesDeRutas(rid) {
+    const vista = {};
+    const deRuta = [];
+    if (rid && rutas[rid]) {
+      paradasDe(rid).forEach(function (p) {
+        const n = String(p.nombre || '').trim();
+        if (n && !vista[norm(n)]) { vista[norm(n)] = true; deRuta.push(n); }
+      });
+    }
+    const otras = [];
+    Object.keys(rutas).forEach(function (r) {
+      if (r === rid) return;
+      if (!esGeneral && rutas[r].empresa && rutas[r].empresa !== miEmpresa) return;
+      paradasDe(r).forEach(function (p) {
+        const n = String(p.nombre || '').trim();
+        if (n && !vista[norm(n)]) { vista[norm(n)] = true; otras.push(n); }
+      });
+    });
+    otras.sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    return { deRuta: deRuta, otras: otras, todas: deRuta.concat(otras) };
+  }
+
+  function opcionesTerminalHtml(rid, actual, forzarOtra) {
+    const c = ciudadesDeRutas(rid);
+    const val = String(actual || '').trim();
+    const enLista = !forzarOtra && (!val || c.todas.some(function (x) { return x === val; }));
+    const sel = function (v) { return v === val && enLista ? ' selected' : ''; };
+    let h = '<option value="">Elegí la terminal</option>';
+    if (c.deRuta.length) {
+      h += '<optgroup label="Paradas de esta ruta">' +
+        c.deRuta.map(function (t) { return '<option value="' + esc(t) + '"' + sel(t) + '>' + esc(t) + '</option>'; }).join('') +
+        '</optgroup>';
+    }
+    if (c.otras.length) {
+      h += '<optgroup label="' + (c.deRuta.length ? 'Otras ciudades' : 'Ciudades cargadas') + '">' +
+        c.otras.map(function (t) { return '<option value="' + esc(t) + '"' + sel(t) + '>' + esc(t) + '</option>'; }).join('') +
+        '</optgroup>';
+    }
+    h += '<option value="__otra__"' + (!enLista ? ' selected' : '') + '>✏️ Otra ciudad...</option>';
+    return { html: h, esOtra: !enLista };
+  }
+
   function vacia() { return { hora: '', terminal: '', tipo: 'todos', dias: [], fecha: '', excepto: [], fijo: false }; }
   // Cada salida: { hora, terminal, tipo: 'todos' | 'dias' | 'fecha', dias: [0-6], fecha: 'AAAA-MM-DD' }
   // Las salidas viejas (solo texto "05:20") se leen como "todos los días, sin terminal"
@@ -464,7 +508,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   }
   // Lo que se guarda en Firebase de cada salida
   function itemSalida(s) {
-    const item = { hora: s.hora, terminal: s.terminal || '', tipo: s.tipo };
+    const item = { hora: s.hora, terminal: String(s.terminal || '').trim(), tipo: s.tipo };
     if (s.tipo === 'dias') { item.dias = s.dias.slice().sort(function (x, y) { return x - y; }); }
     if (s.tipo === 'fecha') { item.fecha = s.fecha; }
     if (s.tipo !== 'fecha' && s.excepto && s.excepto.length) { item.excepto = s.excepto.slice().sort(); }
@@ -701,11 +745,14 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     $('fRuta').value = elegida;
     if ($('fRuta').selectedIndex < 0) { $('fRuta').value = ''; }
   }
-  $('fEmp').addEventListener('change', function () { llenarRutas($('fRuta').value); });
+  $('fEmp').addEventListener('change', function () { llenarRutas($('fRuta').value); pintarSalidas(); });
+  $('fRuta').addEventListener('change', function () { pintarSalidas(); });
 
   function pintarSalidas() {
+    const rid = $('fRuta').value;
     $('fSalidas').innerHTML = salidasForm.map(function (s, i) {
       const op = function (v, t, sel) { return '<option value="' + v + '"' + (sel === v ? ' selected' : '') + '>' + t + '</option>'; };
+      const term = opcionesTerminalHtml(rid, s.terminal, s._otra);
       let extra = '';
       if (s.tipo === 'dias') {
         extra = '<div class="dias">' + ORDEN_DIAS.map(function (d) {
@@ -718,8 +765,8 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
         '<div class="fila">' + selHoraForm(s) +
         '<button type="button" class="rojo chico" data-quitar="' + i + '">✕</button></div>' +
         '<label>Terminal de salida</label>' +
-        '<select data-campo="terminal">' + op('', 'Elegí la terminal', s.terminal) +
-          TERMINALES.map(function (t) { return op(t, t, s.terminal); }).join('') + '</select>' +
+        '<select data-campo="terminal">' + term.html + '</select>' +
+        (term.esOtra ? '<input data-campo="terminalOtra" placeholder="Escribí la ciudad o terminal" value="' + esc(s.terminal) + '">' : '') +
         '<label>Cuándo sale</label>' +
         '<select data-campo="tipo">' + op('todos', 'Todos los días', s.tipo) +
           op('dias', 'Días fijos de la semana (ej. todos los lunes)', s.tipo) +
@@ -745,10 +792,23 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
   function cambioSalida(e) {
     const t = e.target, caja = t.closest('[data-s]');
     if (!caja) return;
-    const s = salidasForm[Number(caja.dataset.s)];
+    const idx = Number(caja.dataset.s);
+    const s = salidasForm[idx];
     if (!s) return;
     const campo = t.dataset.campo;
-    if (campo === 'fecha' || campo === 'terminal') { s[campo] = t.value; }
+    if (campo === 'fecha') { s.fecha = t.value; }
+    if (campo === 'terminalOtra') { s.terminal = t.value; }
+    if (campo === 'terminal' && e.type === 'change') {
+      if (t.value === '__otra__') {
+        s._otra = true; s.terminal = '';
+        pintarSalidas();
+        const inp = $('fSalidas').querySelector('[data-s="' + idx + '"] [data-campo="terminalOtra"]');
+        if (inp) inp.focus();
+      } else {
+        s._otra = false; s.terminal = t.value;
+        if (caja.querySelector('[data-campo="terminalOtra"]')) { pintarSalidas(); }
+      }
+    }
     if (campo === 'horaH' || campo === 'horaM') {
       const fila = t.closest('.fila');
       s._h = fila.querySelector('[data-campo="horaH"]').value;
@@ -815,7 +875,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     for (let i = 0; i < salidasForm.length; i++) {
       const s = salidasForm[i];
       if (!s.hora) continue;   // fila sin hora: se ignora
-      if (TERMINALES.indexOf(s.terminal) < 0) { aviso('Elegí la terminal de salida del horario de las ' + s.hora); return; }
+      if (!String(s.terminal || '').trim()) { aviso('Elegí o escribí la terminal de salida del horario de las ' + s.hora); return; }
       if (s.tipo === 'dias' && !s.dias.length) { aviso('Marcá al menos un día de la semana para las ' + s.hora); return; }
       if (s.tipo === 'fecha' && !s.fecha) { aviso('Elegí la fecha del horario de las ' + s.hora); return; }
       const item = itemSalida(s);
@@ -996,6 +1056,13 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     return h + '</select></div>';
   }
 
+  function actualizarTermCal(rid, actual, forzarOtra) {
+    const term = opcionesTerminalHtml(rid, actual, forzarOtra);
+    $('cTerm').innerHTML = term.html;
+    $('cTermOtra').classList.toggle('oculto', !term.esOtra);
+    if (term.esOtra && actual != null) { $('cTermOtra').value = actual; }
+  }
+
   function abrirEditorCal(modo, id, i) {
     calEd = { modo: modo, id: id, i: i, pend: null, fijoActual: false };
     let s = vacia(), titulo = 'Agregar horario el ' + fechaCorta(calDia);
@@ -1007,6 +1074,8 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     }
     const op = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
     const buses = misColectivos().sort(function (x, y) { return (colectivos[x].numero || 0) - (colectivos[y].numero || 0); });
+    const rid = id && colectivos[id] ? colectivos[id].rutaId : '';
+    const term = opcionesTerminalHtml(rid, s.terminal, false);
     $('calEditor').innerHTML = '<div class="salida"><b>' + esc(titulo) + '</b>' +
       (modo === 'nuevo'
         ? '<label>Colectivo</label><select id="cBus">' + op('', 'Elegí el colectivo', '') + buses.map(function (b) {
@@ -1014,8 +1083,8 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
             return op(b, 'N° ' + c.numero + ' · ' + (c.chapa || '') + (esGeneral && empresas[c.empresa] ? ' · ' + empresas[c.empresa].nombre : ''), '');
           }).join('') + '</select>' : '') +
       '<label>Hora de salida</label>' + selHora(s.hora) +
-      '<label>Terminal de salida</label><select id="cTerm">' + op('', 'Elegí la terminal', s.terminal) +
-        TERMINALES.map(function (t) { return op(t, t, s.terminal); }).join('') + '</select>' +
+      '<label>Terminal de salida</label><select id="cTerm">' + term.html + '</select>' +
+      '<input id="cTermOtra" class="' + (term.esOtra ? '' : 'oculto') + '" placeholder="Escribí la ciudad o terminal" value="' + esc(term.esOtra ? s.terminal : '') + '">' +
       (modo === 'nuevo'
         ? '<label>¿Cuándo sale?</label><select id="cRepite">' +
           op('fecha', 'Solo el ' + fechaCorta(calDia), 'fecha') +
@@ -1030,15 +1099,31 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     $('calEditor').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
+  $('calEditor').addEventListener('change', function (e) {
+    if (e.target.id === 'cBus') {
+      const b = colectivos[e.target.value];
+      const esOtra = $('cTerm').value === '__otra__';
+      const actual = esOtra ? $('cTermOtra').value : $('cTerm').value;
+      actualizarTermCal(b ? b.rutaId : '', actual, esOtra);
+      return;
+    }
+    if (e.target.id === 'cTerm') {
+      const esOtra = e.target.value === '__otra__';
+      $('cTermOtra').classList.toggle('oculto', !esOtra);
+      if (esOtra) { $('cTermOtra').value = ''; $('cTermOtra').focus(); }
+    }
+  });
+
   // Paso 1: revisa los datos y pregunta si el horario es fijo
   $('calEditor').addEventListener('click', function (e) {
     if (e.target.id === 'calCancelar') { cerrarEditorCal(); return; }
     if (e.target.id !== 'calGuardar' || !calEd) return;
     const id = calEd.modo === 'nuevo' ? $('cBus').value : calEd.id;
-    const hh = $('cH').value, mm = $('cM').value, term = $('cTerm').value;
+    const hh = $('cH').value, mm = $('cM').value;
+    const term = ($('cTerm').value === '__otra__' ? $('cTermOtra').value : $('cTerm').value).trim();
     if (!id || !colectivos[id]) { aviso('Elegí el colectivo'); return; }
     if (!hh || !mm) { aviso('Elegí la hora y los minutos de salida'); return; }
-    if (TERMINALES.indexOf(term) < 0) { aviso('Elegí la terminal de salida'); return; }
+    if (!term) { aviso('Elegí o escribí la terminal de salida'); return; }
     const hora = hh + ':' + mm;
     calEd.pend = {
       id: id, hora: hora, term: term,
@@ -1244,7 +1329,7 @@ body{padding:16px 14px 64px;max-width:820px;margin-inline:auto}
     $('btnGuardarRuta').disabled = true;
     db.ref().update(up).then(function () {
       aviso('✅ Ruta guardada');
-      if (volverACol) { llenarRutas(id); ver('formCol'); } else { ver('vistaRut'); }
+      if (volverACol) { llenarRutas(id); pintarSalidas(); ver('formCol'); } else { ver('vistaRut'); }
     }).catch(function () { aviso('❌ No se pudo guardar la ruta. Revisá las reglas de Firebase'); })
       .finally(function () { $('btnGuardarRuta').disabled = false; });
   };

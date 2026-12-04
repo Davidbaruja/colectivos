@@ -200,6 +200,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       }
     });
   };
+  $('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnLogin').click(); });
 
   auth.onAuthStateChanged(function (user) {
     if (!user) { mostrarLogin(); return; }
@@ -488,6 +489,10 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
       chofer: datosBus.chofer || '',
       guarda: datosBus.guarda || '',
       ruta: datosBus.ruta || ''
+    }).catch(function () {
+      if (watchId !== null) {
+        $('info').textContent = '❌ No se pudo enviar la ubicación. Revisá tu conexión o sesión';
+      }
     });
     if (!marcador) {
       marcador = L.marker([lat, lng]).addTo(mapa);
