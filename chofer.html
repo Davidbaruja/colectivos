@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f1a30">
 <title>Chofer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c1630'/%3E%3Crect x='14' y='12' width='36' height='38' rx='9' fill='%23ffb84d'/%3E%3Crect x='19' y='18' width='26' height='13' rx='3' fill='%231a2d63'/%3E%3Ccircle cx='22' cy='40' r='3.5' fill='%230c1630'/%3E%3Ccircle cx='42' cy='40' r='3.5' fill='%230c1630'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -12,18 +13,20 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111d38;--mut:#5a6680;--line:#e1e6f0;--bg:#eef1f7;--card:#fff;--pri:#2a4fd6;--pri-d:#1e3bb0;--pribg:#e9eefd;--acc:#f26b1d;--accbg:#fff3ea;--ok:#15803d;--okbg:#e4f6ea;--bad:#c62828;--badbg:#fdeceb;--soft:#e6ebf4;--sign:#0c1630;--sign2:#1a2d63;--amber:#ffb84d;--r1:12px;--r2:18px;--r3:26px;--sh1:0 1px 2px rgba(12,22,48,.05),0 4px 14px rgba(12,22,48,.07);--sh2:0 14px 36px rgba(12,22,48,.22);--f:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--fd:'Bricolage Grotesque','Figtree',system-ui,sans-serif}
+:root{--ink:#111d38;--mut:#5a6680;--line:#e1e6f0;--bg:#eef1f7;--card:#fff;--inp:#f8f9fc;--inp-f:#fff;--pri:#2a4fd6;--pri-d:#1e3bb0;--pribg:#e9eefd;--acc:#f26b1d;--accbg:#fff3ea;--ok:#15803d;--okbg:#e4f6ea;--bad:#c62828;--badbg:#fdeceb;--soft:#e6ebf4;--sign:#0c1630;--sign2:#1a2d63;--amber:#ffb84d;--r1:12px;--r2:18px;--r3:26px;--sh1:0 1px 2px rgba(12,22,48,.05),0 4px 14px rgba(12,22,48,.07);--sh2:0 14px 36px rgba(12,22,48,.22);--f:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--fd:'Bricolage Grotesque','Figtree',system-ui,sans-serif}
+body.oscuro{--ink:#eef2ff;--mut:#9aa8c7;--line:#263457;--bg:#091022;--card:#121b33;--inp:#0e172e;--inp-f:#162242;--pri:#4f75ff;--pri-d:#3b5fe0;--pribg:#19274d;--acc:#ff853d;--accbg:#2b1a12;--ok:#22c55e;--okbg:#112b1d;--bad:#f87171;--badbg:#2f1519;--soft:#1c2745;--sh1:0 1px 2px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.35)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--f);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;background:radial-gradient(900px 340px at 50% -140px,#d9e2fb,transparent 72%),var(--bg) no-repeat}
+body.oscuro{background:radial-gradient(900px 340px at 50% -140px,#15244d,transparent 72%),var(--bg) no-repeat}
 body:has(#login:not(.oculto)){background:radial-gradient(700px 420px at 85% -80px,rgba(255,184,77,.28),transparent 70%),linear-gradient(165deg,#0c1630 0%,#1a2d63 100%) no-repeat}
 h2,h3{font-family:var(--fd);letter-spacing:-.01em}
 h2{font-size:23px;margin:0;font-weight:700;line-height:1.2}
 label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:16px 2px 0}
-input,select,button{font:inherit;font-size:16px;padding:12px 14px;border-radius:var(--r1);border:1.5px solid var(--line);width:100%;margin:6px 0;background-color:#f8f9fc;color:var(--ink);transition:border-color .15s,box-shadow .15s,background-color .15s,transform .1s}
+input,select,button{font:inherit;font-size:16px;padding:12px 14px;border-radius:var(--r1);border:1.5px solid var(--line);width:100%;margin:6px 0;background-color:var(--inp);color:var(--ink);transition:border-color .15s,box-shadow .15s,background-color .15s,transform .1s}
 input::placeholder{color:#8a94a9}
 input:hover,select:hover{border-color:#c5cee0}
-input:focus,select:focus{outline:none;border-color:var(--pri);background-color:#fff;box-shadow:0 0 0 4px rgba(42,79,214,.15)}
+input:focus,select:focus{outline:none;border-color:var(--pri);background-color:var(--inp-f);box-shadow:0 0 0 4px rgba(42,79,214,.15)}
 select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a6680' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer;min-height:48px;box-shadow:0 6px 14px -4px rgba(42,79,214,.45)}
 button:hover{background:var(--pri-d)}
@@ -60,33 +63,36 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 .t-datos .t-ruta{font-family:var(--fd);font-size:20px;font-weight:600;color:#fff;margin-bottom:4px;line-height:1.2}
 #panel>label{font-size:15px;color:var(--ink);margin-bottom:2px}
 .fila button{flex:1;width:auto}
-#hora select{flex:1;width:auto;font-size:26px;font-family:var(--fd);font-weight:600;padding:10px;margin:6px 0;min-height:62px;text-align:center;text-align-last:center;background-image:none;background-color:#fff;box-shadow:var(--sh1)}
+#hora select{flex:1;width:auto;font-size:26px;font-family:var(--fd);font-weight:600;padding:10px;margin:6px 0;min-height:62px;text-align:center;text-align-last:center;background-image:none;background-color:var(--card);box-shadow:var(--sh1)}
 #hora b{font-size:28px;color:var(--mut)}
-#estadoHorario{background:#fff;border-left:5px solid #b9c3d6;border-radius:var(--r1);padding:12px 14px;margin:12px 0;line-height:1.5;font-size:15px;box-shadow:var(--sh1)}
-#estadoHorario.ok{background:var(--okbg);color:#0e4f31;border-left-color:var(--ok)}
+#estadoHorario{background:var(--card);border-left:5px solid #b9c3d6;border-radius:var(--r1);padding:12px 14px;margin:12px 0;line-height:1.5;font-size:15px;box-shadow:var(--sh1)}
+#estadoHorario.ok{background:var(--okbg);color:var(--ok);border-left-color:var(--ok)}
 #btn{padding:20px;font-size:21px;border-radius:var(--r2);margin:14px 0 6px;min-height:72px;background:var(--ok);box-shadow:0 12px 24px -6px rgba(21,128,61,.5)}
 #btn:hover{background:#0f6a30}
 #btn.rojo{background:var(--bad);box-shadow:0 12px 24px -6px rgba(198,40,40,.5)}
 #btn.rojo:hover{background:#a52020}
 .telemetria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.telemetria div{background:#fff;border-radius:var(--r1);padding:10px 8px;text-align:center;box-shadow:var(--sh1);border-bottom:3px solid var(--ok)}
+.telemetria div{background:var(--card);border-radius:var(--r1);padding:10px 8px;text-align:center;box-shadow:var(--sh1);border-bottom:3px solid var(--ok)}
 .telemetria small{display:block;font-size:11px;color:var(--mut);font-weight:600}
 .telemetria b{display:block;font-family:var(--fd);font-size:16px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .telemetria .mal{border-bottom-color:var(--bad);background:var(--badbg)}
 #info{color:var(--mut);font-size:14px;margin:8px 2px;min-height:1em}
 #mapaWrap{position:relative;margin:10px 0 16px}
-#mapa{height:40vh;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid #fff}
-.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:36px;padding:6px 13px;font-size:13px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:var(--sh2);border:1.5px solid rgba(17,29,56,.1);margin:0}
+#mapa{height:40vh;border-radius:var(--r2);box-shadow:var(--sh1);border:3px solid var(--card)}
+.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:36px;padding:6px 13px;font-size:13px;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);margin:0}
 .mapa-capa:hover{background:var(--pribg);color:var(--pri)}
 .mapa-capa.sat{background:var(--sign);color:var(--amber);border-color:rgba(255,255,255,.2)}
 #alertaSenal{position:sticky;top:8px;z-index:10;background:var(--bad);color:#fff;border-radius:var(--r1);padding:13px 16px;font-weight:600;margin:8px 0;line-height:1.4;box-shadow:var(--sh2)}
-#btnSalir{background:transparent;color:var(--bad);border:1.5px solid #efc3c3;margin-top:8px;box-shadow:none}
+#btnSalir{background:transparent;color:var(--bad);border:1.5px solid var(--bad);margin-top:8px;box-shadow:none}
 #btnSalir:hover{background:var(--badbg)}
 .icono-bus{filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .rapidos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
-.rapidos button{flex:0 0 auto;width:auto;min-height:38px;padding:7px 13px;margin:0;font-size:14px;border-radius:999px;background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.rapidos button{flex:0 0 auto;width:auto;min-height:38px;padding:7px 13px;margin:0;font-size:14px;border-radius:999px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
 .rapidos button:hover{background:var(--pribg);border-color:var(--pri)}
 .rapidos button.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
+.top-chofer{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
+.top-chofer small{font-size:13px;font-weight:600;color:var(--mut)}
+.btn-tema{width:38px;min-height:38px;height:38px;padding:0;margin:0;border-radius:999px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-size:17px;box-shadow:var(--sh1)}
 </style>
 </head>
 <body>
@@ -100,6 +106,7 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
 </div>
 
 <div id="panel" class="oculto">
+  <div class="top-chofer"><small>🧑‍✈️ Panel del conductor</small><button id="btnTema" class="btn-tema" type="button" aria-label="Cambiar modo noche" title="Modo noche">🌙</button></div>
   <div id="tarjeta"></div>
 
   <label for="hora">Hora de salida de hoy</label>
@@ -134,6 +141,25 @@ body{max-width:520px;margin:0 auto;padding:16px 16px 48px}
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
 
   const $ = function (id) { return document.getElementById(id); };
+  (function () {
+    let dark = false;
+    try {
+      const t = localStorage.getItem('tema');
+      dark = t ? t === 'oscuro' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch (e) {}
+    function aplicar() {
+      document.body.classList.toggle('oscuro', dark);
+      if ($('btnTema')) { $('btnTema').textContent = dark ? '☀️' : '🌙'; }
+    }
+    aplicar();
+    if ($('btnTema')) {
+      $('btnTema').onclick = function () {
+        dark = !dark;
+        try { localStorage.setItem('tema', dark ? 'oscuro' : 'claro'); } catch (e) {}
+        aplicar();
+      };
+    }
+  })();
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
