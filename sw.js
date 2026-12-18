@@ -1,4 +1,4 @@
-const CACHE_NAME = 'colectivos-pwa-v1';
+const CACHE_NAME = 'colectivos-pwa-v2';
 const APP_SHELL = [
   './pasajero.html',
   './manifest.json',

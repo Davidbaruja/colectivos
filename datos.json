@@ -1,0 +1,57 @@
+{
+  "empresas": {
+    "empA": { "nombre": "Empresa A" },
+    "empB": { "nombre": "Empresa B" }
+  },
+  "rutas": {
+    "asu-ybycui": {
+      "nombre": "Asunción - Ybycuí",
+      "paradas": [
+        { "nombre": "Asunción (Terminal)", "lat": -25.3100, "lng": -57.6040 },
+        { "nombre": "San Lorenzo", "lat": -25.3397, "lng": -57.5089 },
+        { "nombre": "Itá", "lat": -25.5092, "lng": -57.3639 },
+        { "nombre": "Yaguarón", "lat": -25.5612, "lng": -57.2840 },
+        { "nombre": "Paraguarí", "lat": -25.6205, "lng": -57.1468 },
+        { "nombre": "Carapeguá", "lat": -25.7667, "lng": -57.2333 },
+        { "nombre": "Acahay", "lat": -25.9050, "lng": -57.1200 },
+        { "nombre": "Ybycuí", "lat": -26.0167, "lng": -57.0500 }
+      ]
+    },
+    "asu-colmena": {
+      "nombre": "Asunción - La Colmena",
+      "paradas": [
+        { "nombre": "Asunción (Terminal)", "lat": -25.3100, "lng": -57.6040 },
+        { "nombre": "San Lorenzo", "lat": -25.3397, "lng": -57.5089 },
+        { "nombre": "Itá", "lat": -25.5092, "lng": -57.3639 },
+        { "nombre": "Yaguarón", "lat": -25.5612, "lng": -57.2840 },
+        { "nombre": "Paraguarí", "lat": -25.6205, "lng": -57.1468 },
+        { "nombre": "Carapeguá", "lat": -25.7667, "lng": -57.2333 },
+        { "nombre": "Acahay", "lat": -25.9050, "lng": -57.1200 },
+        { "nombre": "La Colmena", "lat": -25.8833, "lng": -56.8333 }
+      ]
+    }
+  },
+  "colectivos": {
+    "bus12": {
+      "numero": 12, "chapa": "ABC 123", "anio": 2018,
+      "chofer": "Camila", "guarda": "Pedro",
+      "empresa": "empA", "ruta": "Asunción - Ybycuí", "rutaId": "asu-ybycui",
+      "salidas": ["05:30", "13:00"]
+    },
+    "bus15": {
+      "numero": 15, "chapa": "XYZ 456", "anio": 2020,
+      "chofer": "Luis", "guarda": "Ana",
+      "empresa": "empA", "ruta": "Asunción - Ybycuí", "rutaId": "asu-ybycui",
+      "salidas": ["06:20", "15:00"]
+    },
+    "bus7": {
+      "numero": 7, "chapa": "DEF 789", "anio": 2016,
+      "chofer": "Marcos", "guarda": "Rosa",
+      "empresa": "empB", "ruta": "Asunción - La Colmena", "rutaId": "asu-colmena",
+      "salidas": ["06:00", "14:30"]
+    }
+  },
+  "asignaciones": {
+    "camila": "bus12"
+  }
+}

@@ -34,7 +34,7 @@ input:focus,select:focus{outline:none;border-color:var(--pri);background-color:v
 select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a6680' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer;min-height:44px;box-shadow:0 6px 14px -4px rgba(42,79,214,.4)}
 button:hover{background:var(--pri-d)}
-button:active{transform:scale(.98)}
+button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.sec{background:var(--soft);color:var(--ink);box-shadow:none}
 button.sec:hover{background:#d8e0ee}
@@ -49,12 +49,13 @@ button.chico{width:auto;padding:7px 14px;font-size:13px;margin:0;min-height:36px
 .barra-viaje{position:relative;margin:14px 0 10px}
 .barra{height:10px;background:#dde4f0;border-radius:6px;overflow:hidden;margin:0}
 body.oscuro .barra{background:#223055}
-.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--acc));border-radius:6px;transition:width .6s}
-.barra-bus{position:absolute;top:50%;transform:translate(-50%,-50%) scaleX(-1);font-size:17px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));transition:left .6s;pointer-events:none}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--acc));border-radius:6px;transition:width .6s ease}
+.barra-bus{position:absolute;top:50%;transform:translate(-50%,-50%) scaleX(-1);font-size:17px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));transition:left .6s ease;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sign);color:#fff;padding:13px 20px;border-radius:14px;z-index:2000;max-width:92%;font-size:15px;line-height:1.4;box-shadow:var(--sh2);border-left:4px solid var(--amber);animation:sube .2s ease-out}
 @keyframes sube{from{opacity:0;transform:translate(-50%,10px)}}
 .leaflet-container{font-family:var(--f);isolation:isolate}
 .vacio{color:var(--mut);font-size:14px;margin:12px 2px;padding:18px 14px;text-align:center;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r2)}
+.vacio button{width:auto;display:inline-flex;align-items:center;margin-top:10px;min-height:36px;padding:7px 14px;font-size:13px}
 .etq{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--ok);color:#fff;line-height:1.4;vertical-align:middle}
 .etq.gris{background:#e3e8f0;color:#3d4860}
 body.oscuro .etq.gris{background:#243254;color:#cbd5e1}
@@ -66,30 +67,44 @@ body.oscuro .etq.gris{background:#243254;color:#cbd5e1}
 
 html,body{height:100%}
 #app{display:flex;height:100vh;height:100dvh}
-#panel{width:440px;max-width:100%;overflow-y:auto;padding:14px 14px 32px;background:linear-gradient(180deg,#e3e9f8 0,var(--bg) 230px);box-shadow:4px 0 28px rgba(12,22,48,.14);z-index:500;scrollbar-width:thin}
+#panel{width:448px;max-width:100%;overflow-y:auto;padding:14px 14px 36px;background:linear-gradient(180deg,#e3e9f8 0,var(--bg) 230px);box-shadow:4px 0 28px rgba(12,22,48,.14);z-index:500;scrollbar-width:thin}
 body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 #mapaWrap{flex:1;position:relative;min-height:48vh}
 #mapa{width:100%;height:100%}
+body.oscuro:not(.mapa-sat) #mapa .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(94%) contrast(90%)}
+body.oscuro .leaflet-control-zoom a{background:var(--card);color:var(--ink);border-color:var(--line)}
+body.oscuro .leaflet-control-zoom a:hover{background:var(--pribg);color:var(--pri)}
+body.oscuro .leaflet-control-attribution{background:rgba(18,27,51,.82);color:var(--mut)}
+body.oscuro .leaflet-control-attribution a{color:var(--amber)}
+body.oscuro .leaflet-popup-content-wrapper,body.oscuro .leaflet-popup-tip{background:var(--card);color:var(--ink)}
 @media (max-width:740px){#app{flex-direction:column;height:auto}#mapaWrap{height:48vh;flex:none;order:-1}#panel{width:100%;box-shadow:none}}
 
-.hero{position:relative;background:linear-gradient(135deg,var(--sign2),var(--sign));color:#fff;padding:16px 16px 28px;border-radius:var(--r2);margin:0 0 14px;box-shadow:var(--sh2)}
+.hero{position:relative;overflow:hidden;background:radial-gradient(240px 140px at 95% 0%,rgba(255,184,77,.24),transparent 70%),linear-gradient(135deg,var(--sign2),var(--sign));color:#fff;padding:16px 16px 28px;border-radius:var(--r2);margin:0 0 14px;box-shadow:var(--sh2)}
 .hero::after{content:"";position:absolute;left:16px;right:16px;bottom:11px;height:3px;border-radius:2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,transparent 14px 24px);opacity:.9}
 .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .hero h2{font-size:22px;color:#fff}
 .hero small{display:block;font-family:var(--f);font-weight:500;font-size:13px;color:rgba(255,255,255,.78);margin-top:3px}
 .hero-ctrl{display:flex;align-items:center;gap:6px;flex:none}
-.btn-tema{width:34px;min-height:34px;height:34px;padding:0;margin:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:16px;box-shadow:none}
-.btn-tema:hover{background:rgba(255,255,255,.26)}
+.btn-ico{width:34px;min-height:34px;height:34px;padding:0;margin:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;box-shadow:none;display:grid;place-items:center}
+.btn-ico:hover{background:rgba(255,255,255,.26)}
+.btn-ico.off{opacity:.65}
 .btn-instalar{width:100%;margin:10px 0 0;min-height:38px;padding:7px 12px;font-size:13px;border-radius:10px;background:rgba(255,184,77,.18);color:var(--amber);border:1px solid rgba(255,184,77,.4);box-shadow:none}
 .btn-instalar:hover{background:rgba(255,184,77,.3)}
 .red-pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;white-space:nowrap}
 .red-pill i{width:8px;height:8px;border-radius:50%;background:#4ade80;display:block}
 .red-pill.off i{background:var(--amber)}
 
+.mapa-hud{position:absolute;top:12px;left:54px;z-index:450;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 170px)}
+.hud-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:13px;font-weight:600;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;margin:0;width:auto;min-height:36px}
+body.oscuro .hud-pill{background:rgba(18,27,51,.9);color:var(--ink)}
+.hud-pill.siguiendo{background:var(--acc);color:#fff;border-color:rgba(255,255,255,.35)}
+.hud-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulso 1.8s infinite}
 .mapa-ctrls{position:absolute;right:12px;bottom:18px;z-index:450;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.mapa-ctrls button{pointer-events:auto;width:auto;min-height:40px;padding:8px 14px;font-size:13px;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);margin:0}
+.mapa-ctrls button{pointer-events:auto;width:auto;min-height:40px;padding:8px 14px;font-size:13px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);margin:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.oscuro .mapa-ctrls button{background:rgba(18,27,51,.92)}
 .mapa-ctrls button:hover{background:var(--pribg);color:var(--pri)}
-.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:38px;padding:7px 14px;font-size:13px;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);margin:0}
+.mapa-capa{position:absolute;top:12px;right:12px;z-index:450;width:auto;min-height:38px;padding:7px 14px;font-size:13px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:var(--sh2);border:1.5px solid var(--line);margin:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.oscuro .mapa-capa{background:rgba(18,27,51,.92)}
 .mapa-capa:hover{background:var(--pribg);color:var(--pri)}
 .mapa-capa.sat{background:var(--sign);color:var(--amber);border-color:rgba(255,255,255,.2)}
 
@@ -98,8 +113,17 @@ body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 .tramo-inputs{flex:1;min-width:0}
 .tramo-inputs input{margin:4px 0}
 .btn-swap{flex:none;width:42px;min-height:42px;height:42px;padding:0;border-radius:50%;background:var(--pribg);color:var(--pri);font-size:18px;box-shadow:none;margin:0}
-.btn-swap:hover{background:#d7e1fc}
+.btn-swap:hover{background:#d7e1fc;transform:rotate(180deg)}
 .buscador .fila button{flex:1;width:auto}
+
+.rapidas{display:flex;gap:6px;margin:8px 0 2px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rapidas::-webkit-scrollbar{display:none}
+.rapida-btn{width:auto;flex:0 0 auto;min-height:32px;padding:5px 11px;font-size:12px;font-weight:600;border-radius:999px;background:var(--inp);color:var(--ink);border:1px solid var(--line);box-shadow:none;margin:0}
+.rapida-btn:hover{background:var(--pribg);border-color:var(--pri);color:var(--pri)}
+
+.cerca-pill{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--okbg);border:1px solid rgba(21,128,61,.25);color:var(--ink);border-radius:var(--r2);padding:10px 12px;margin:8px 0;font-size:13px;animation:entra .2s ease-out}
+.cerca-pill b{color:var(--ok)}
+.cerca-pill button{width:auto;min-height:32px;padding:5px 11px;font-size:12px;margin:0;flex:none;background:var(--ok);box-shadow:none}
 
 .chips{display:flex;gap:6px;margin:10px 0 6px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -113,7 +137,7 @@ body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 .fav .ir:hover{background:var(--pribg)}
 .fav .x{width:auto;background:var(--soft);color:var(--mut);padding:8px 12px;margin:0;min-height:40px;box-shadow:none}
 
-.bus-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:var(--r2);background:var(--card);margin:9px 0;border:2px solid transparent;box-shadow:var(--sh1);transition:border-color .15s,box-shadow .15s,transform .12s}
+.bus-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:var(--r2);background:var(--card);margin:9px 0;border:2px solid transparent;box-shadow:var(--sh1);transition:border-color .15s,box-shadow .15s,transform .12s;animation:entra .16s ease-out}
 .bus-fila:hover{border-color:var(--line);transform:translateY(-1px)}
 .bus-fila.sel{border-color:var(--acc);background:var(--accbg);box-shadow:0 8px 22px -6px rgba(242,107,29,.35)}
 .bus-num{flex:none;min-width:54px;padding:8px 6px;border-radius:13px;background:var(--sign2);color:#fff;text-align:center;font-family:var(--fd);line-height:1.05;cursor:pointer}
@@ -126,9 +150,10 @@ body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 .bus-fila .txt .ruta-t{font-weight:600;color:var(--ink)}
 .hoy-mas{display:inline-block;margin-top:3px;color:var(--pri);font-weight:600}
 .campana{width:auto;min-height:0;background:var(--soft)!important;color:var(--ink);font-size:19px;padding:8px 10px;border-radius:12px;margin:0;box-shadow:none}
-.campana.on{background:var(--accbg)!important}
+.campana.on{background:var(--accbg)!important;animation:campanaPop .25s ease-out}
+@keyframes campanaPop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 
-.empresa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-radius:var(--r2);background:var(--card);margin:9px 0;cursor:pointer;border-left:5px solid var(--amber);box-shadow:var(--sh1);transition:background-color .15s}
+.empresa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-radius:var(--r2);background:var(--card);margin:9px 0;cursor:pointer;border-left:5px solid var(--amber);box-shadow:var(--sh1);transition:background-color .15s,transform .1s}
 .empresa:hover{background:var(--pribg)}
 .empresa span{font-size:13px;color:var(--mut);text-align:right}
 .aviso-min{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding-top:10px;border-top:1px solid var(--line);margin-top:2px}
@@ -150,8 +175,8 @@ body.oscuro #panel{background:linear-gradient(180deg,#111d3a 0,var(--bg) 230px)}
 .det-dato b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .timeline{margin:12px 0 4px;padding:12px;background:var(--inp);border:1px solid var(--line);border-radius:14px}
-.timeline-tit{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.parada-item{position:relative;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 24px;font-size:14px;border-radius:8px;cursor:pointer;transition:background-color .12s}
+.timeline-tit{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.parada-item{position:relative;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 24px;font-size:14px;border-radius:8px;cursor:pointer;transition:background-color .12s}
 .parada-item:hover{background:var(--pribg)}
 .parada-item::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:#cfd7e8}
 body.oscuro .parada-item::before{background:#2d3d66}
@@ -168,8 +193,14 @@ body.oscuro .parada-item::before{background:#2d3d66}
 .parada-badge.bus{background:var(--ok)}
 .eta-parada{margin-left:auto;font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .parada-badge + .eta-parada,.eta-parada + .parada-badge{margin-left:6px}
+.btn-fijar-stop{width:auto;min-height:24px;padding:2px 8px;margin:0 0 0 4px;font-size:11px;border-radius:999px;background:var(--soft);color:var(--ink);box-shadow:none;flex:none}
+.btn-fijar-stop:hover{background:var(--pri);color:#fff}
 .tramo-resumen{background:var(--pribg);color:var(--ink);border-left:4px solid var(--pri);border-radius:12px;padding:9px 12px;margin:8px 0;font-size:13px;line-height:1.45}
+.det-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.det-acciones button{flex:1 1 110px;margin:0;min-height:40px;font-size:14px}
 .det-acciones button.on{background:var(--pri);color:#fff}
+.det-acciones button.wa{background:#e7f8ed;color:#128c45}
+body.oscuro .det-acciones button.wa{background:#122e1f;color:#4ade80}
 
 .icono-bus{filter:drop-shadow(0 2px 4px rgba(12,22,48,.4))}
 .pin-bus{position:relative;display:flex;flex-direction:column;align-items:center}
@@ -180,20 +211,34 @@ body.oscuro .parada-item::before{background:#2d3d66}
 .skel-card{height:52px;border-radius:var(--r2);margin:9px 0;background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.3s infinite linear;box-shadow:var(--sh1)}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
-.parada-mia{background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:14px;text-align:center;margin:10px 0}
+.parada-mia{position:relative;background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:14px;text-align:center;margin:10px 0}
 .parada-mia b{display:block;font-family:var(--fd);font-size:28px;line-height:1.15;margin:2px 0}
-.parada-mia button{background:rgba(255,255,255,.2);margin-top:10px;box-shadow:none}
-.det-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.det-acciones button{flex:1 1 120px;margin:0}
+.parada-mia button{background:rgba(255,255,255,.2);color:#fff;margin-top:10px;box-shadow:none}
+.parada-mia .quitar-stop{display:inline-block;width:auto;min-height:28px;padding:3px 10px;font-size:12px;margin-top:8px;border-radius:999px}
 
-.proximo{background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:16px;margin:10px 0 14px;box-shadow:0 14px 28px -8px rgba(42,79,214,.5)}
+.proximo{background:linear-gradient(135deg,var(--pri),var(--pri-d));color:#fff;border-radius:var(--r2);padding:16px;margin:10px 0 14px;box-shadow:0 14px 28px -8px rgba(42,79,214,.5);transition:transform .12s}
 .proximo[data-ver]{cursor:pointer}
+.proximo[data-ver]:hover{transform:translateY(-1px)}
 .prox-cab{font-family:var(--fd);font-size:14px;font-weight:600;opacity:.95;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .prox-fila{display:flex;align-items:center;gap:14px}
 .prox-num{flex:none;min-width:104px;text-align:center;background:var(--sign);color:var(--amber);font-family:var(--fd);font-weight:700;font-size:28px;line-height:1.1;padding:12px 10px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .prox-txt{line-height:1.42;min-width:0}
 .prox-txt small{color:rgba(255,255,255,.88);font-size:13px}
 .prox-pie{margin-top:10px;font-size:13px;font-weight:600;color:var(--amber)}
+
+.popup-stop{min-width:175px;font-family:var(--f);line-height:1.45}
+.popup-stop b{display:block;font-size:15px;margin-bottom:4px}
+.popup-stop small{display:block;color:var(--mut);margin-bottom:8px}
+.popup-btns{display:flex;gap:6px}
+.popup-btns button{flex:1;min-height:32px;padding:5px 8px;font-size:12px;margin:0;border-radius:8px;box-shadow:none}
+
+.modal{position:fixed;inset:0;background:rgba(12,22,48,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:2100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .caja{background:var(--card);color:var(--ink);border-radius:var(--r3);padding:22px;width:100%;max-width:410px;box-shadow:var(--sh2);border-top:6px solid var(--amber);animation:entra .18s ease-out}
+.modal .caja h3{margin:0 0 10px;color:var(--ink);font-size:19px}
+.guia-item{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}
+.guia-item span{font-size:20px;line-height:1.2}
+.guia-acciones{display:flex;gap:8px;margin-top:14px}
+.guia-acciones button{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -207,7 +252,9 @@ body.oscuro .parada-item::before{background:#2d3d66}
         </div>
         <div class="hero-ctrl">
           <span id="estadoRed" class="red-pill"><i></i>En vivo</span>
-          <button id="btnTema" class="btn-tema" type="button" aria-label="Cambiar modo noche" title="Modo noche">🌙</button>
+          <button id="btnSonido" class="btn-ico" type="button" aria-label="Activar o silenciar sonido de alertas" title="Sonido de alertas">🔊</button>
+          <button id="btnTema" class="btn-ico" type="button" aria-label="Cambiar modo noche" title="Modo noche">🌙</button>
+          <button id="btnAyuda" class="btn-ico" type="button" aria-label="Cómo usar la app" title="Guía rápida">❓</button>
         </div>
       </div>
       <button id="btnInstalar" class="btn-instalar oculto" type="button">📲 Instalar app en tu celular</button>
@@ -224,11 +271,13 @@ body.oscuro .parada-item::before{background:#2d3d66}
         <button id="btnSwap" class="btn-swap" type="button" title="Invertir origen y destino" aria-label="Invertir origen y destino">⇅</button>
       </div>
       <datalist id="listaParadas"></datalist>
+      <div id="rutasRapidas" class="rapidas oculto"></div>
       <div class="fila">
         <button id="btnBuscar" type="button">Buscar</button>
         <button id="btnLimpiar" class="sec" type="button">Limpiar</button>
       </div>
       <button id="btnUbic" class="sec" type="button">📍 Usar mi ubicación</button>
+      <div id="cercaMiPill"></div>
       <button id="btnFav" class="sec oculto" type="button">⭐ Guardar este trayecto</button>
     </div>
 
@@ -238,6 +287,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
       <button type="button" class="chip sel" data-estado="todos">Todos</button>
       <button type="button" class="chip" data-estado="vivo">🟢 En recorrido</button>
       <button type="button" class="chip" data-estado="hoy">🕒 Salen hoy</button>
+      <button type="button" class="chip" data-estado="avisos" id="chipAvisos">🔔 Mis avisos</button>
     </div>
 
     <h3 id="tituloRes" class="oculto">Resultados</h3>
@@ -248,6 +298,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
   </div>
   <div id="mapaWrap">
     <div id="mapa"></div>
+    <div id="mapaHud" class="mapa-hud"></div>
     <button id="btnCapaMapa" class="mapa-capa" type="button">🛰️ Satélite</button>
     <div class="mapa-ctrls">
       <button id="btnMapaTodos" type="button">🚌 Ver todos</button>
@@ -255,6 +306,21 @@ body.oscuro .parada-item::before{background:#2d3d66}
     </div>
   </div>
 </div>
+
+<div id="modalAyuda" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="ayudaTit">
+  <div class="caja">
+    <h3 id="ayudaTit">🚌 Guía rápida</h3>
+    <div class="guia-item"><span>🗺️</span><div><b>Tocá cualquier parada</b> en el timeline o en el mapa para fijarla como <b>Tu parada</b> y ver cuánto falta para que llegue el colectivo.</div></div>
+    <div class="guia-item"><span>🔔</span><div><b>Activá la campanita</b> en cualquier colectivo para recibir un aviso antes de que salga o cuando se esté acercando.</div></div>
+    <div class="guia-item"><span>⭐</span><div><b>Guardá tus trayectos</b> frecuentes para consultarlos con un toque al abrir la app.</div></div>
+    <div class="guia-item"><span>📍</span><div><b>Usá tu ubicación</b> para descubrir automáticamente cuál es tu parada más cercana.</div></div>
+    <div class="guia-acciones">
+      <button id="btnProbarSonido" class="sec" type="button">🔔 Probar alerta</button>
+      <button id="btnCerrarAyuda" type="button">¡Entendido!</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="oculto"></div>
 
 <script>
@@ -269,6 +335,49 @@ body.oscuro .parada-item::before{background:#2d3d66}
   const db = firebase.database();
 
   const $ = function (id) { return document.getElementById(id); };
+  function vibrar(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {}
+  }
+
+  let sonidoOn = true;
+  try { sonidoOn = localStorage.getItem('sonido') !== 'off'; } catch (e) {}
+  function pintarBtnSonido() {
+    const b = $('btnSonido');
+    if (!b) return;
+    b.textContent = sonidoOn ? '🔊' : '🔇';
+    b.classList.toggle('off', !sonidoOn);
+  }
+  pintarBtnSonido();
+  if ($('btnSonido')) {
+    $('btnSonido').onclick = function () {
+      sonidoOn = !sonidoOn;
+      try { localStorage.setItem('sonido', sonidoOn ? 'on' : 'off'); } catch (e) {}
+      pintarBtnSonido();
+      if (sonidoOn) { sonarChime(); }
+      mostrarToast(sonidoOn ? '🔊 Sonido de alertas activado' : '🔇 Alertas en silencio');
+    };
+  }
+  function sonarChime() {
+    if (!sonidoOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [587.33, 880].forEach(function (freq, idx) {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        const t = ctx.currentTime + idx * 0.12;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.26);
+      });
+      setTimeout(function () { ctx.close().catch(function () {}); }, 700);
+    } catch (e) {}
+  }
+
   (function () {
     let dark = false;
     try {
@@ -285,9 +394,11 @@ body.oscuro .parada-item::before{background:#2d3d66}
         dark = !dark;
         try { localStorage.setItem('tema', dark ? 'oscuro' : 'claro'); } catch (e) {}
         aplicar();
+        vibrar(10);
       };
     }
   })();
+
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -315,6 +426,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
   let modoSat = false;
   try { modoSat = localStorage.getItem('capaMapa') === 'sat'; } catch (e) {}
   function aplicarCapaMapa() {
+    document.body.classList.toggle('mapa-sat', modoSat);
     if (modoSat) {
       mapa.removeLayer(capaOsm);
       capaSat.addTo(mapa);
@@ -351,6 +463,19 @@ body.oscuro .parada-item::before{background:#2d3d66}
   let seleccionado = null, capaRuta = null, siguiendo = false;
   let filtro = null, empresaAbierta = null, estadoFiltro = 'todos';
   let miPos = null, miMarcador = null;
+  let miParada = null;
+  try {
+    const mp = JSON.parse(localStorage.getItem('miParada') || 'null');
+    if (mp && mp.nombre && typeof mp.lat === 'number' && typeof mp.lng === 'number') { miParada = mp; }
+  } catch (e) {}
+  function guardarMiParada(p) {
+    miParada = p;
+    try {
+      if (p) localStorage.setItem('miParada', JSON.stringify(p));
+      else localStorage.removeItem('miParada');
+    } catch (e) {}
+  }
+
   let activosPrevios = null, centrado = false;
   let iniciosAvisados = {};
   let avisos = cargar('avisos');        // campanita de cada colectivo
@@ -384,17 +509,29 @@ body.oscuro .parada-item::before{background:#2d3d66}
     return 'En ' + b.lugar + (s && norm(s).indexOf(norm(b.lugar)) < 0 ? ' · ' + s : '');
   }
 
-  // Punto de referencia del pasajero: parada buscada en esa ruta o su GPS si está cerca
-  function puntoRef(rid) {
+  // Punto de referencia del pasajero: parada buscada, parada fijada por el usuario o su GPS
+  function puntoRefInfo(rid) {
     if (filtro && filtro.desde) {
       const r = rid || (filtro.rutas && filtro.rutas[0]);
       if (r) {
         const i = indice(r, filtro.desde);
-        if (i >= 0) return paradasDe(r)[i];
+        if (i >= 0) return { pt: paradasDe(r)[i], nombre: filtro.desde.trim(), tipo: 'busqueda' };
       }
-      if (filtro.dPt) return filtro.dPt;
+      if (filtro.dPt) return { pt: filtro.dPt, nombre: filtro.desde.trim(), tipo: 'busqueda' };
     }
-    return miPos;
+    if (miParada) {
+      if (rid) {
+        const i = indice(rid, miParada.nombre);
+        if (i >= 0) return { pt: paradasDe(rid)[i], nombre: miParada.nombre, tipo: 'fija' };
+      }
+      return { pt: miParada, nombre: miParada.nombre, tipo: 'fija' };
+    }
+    if (miPos) return { pt: miPos, nombre: 'tu ubicación', tipo: 'gps' };
+    return null;
+  }
+  function puntoRef(rid) {
+    const info = puntoRefInfo(rid);
+    return info ? info.pt : null;
   }
 
   function distanciaM(a, b) { return mapa.distance(a, b); }
@@ -406,7 +543,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
     if (!c || !b || !ref) return null;
     const g = geoListo(c.rutaId);
     if (!g || g.length < 2) return null;
-    return enRuta(g, b, distanciaM).km <= enRuta(g, ref, distanciaM).km + 0.3;
+    return enRuta(g, b).km <= enRuta(g, ref).km + 0.3;
   }
 
   // ----- Cálculo de tiempos -----
@@ -668,9 +805,9 @@ body.oscuro .parada-item::before{background:#2d3d66}
 
   function cajaMiParada(id) {
     const c = colectivos[id];
-    const ref = c ? puntoRef(c.rutaId) : null;
-    if (!ref) {
-      return '<div class="parada-mia">📍 Activá tu ubicación para saber cuándo llega a tu parada' +
+    const refInfo = c ? puntoRefInfo(c.rutaId) : null;
+    if (!refInfo) {
+      return '<div class="parada-mia">📍 Activá tu ubicación o tocá una parada abajo para saber cuándo llega' +
         '<button class="sec" id="btnMiParada">Usar mi ubicación</button></div>';
     }
     const e = etaMin(id);
@@ -683,9 +820,11 @@ body.oscuro .parada-item::before{background:#2d3d66}
       t = '<b>~' + duracion(e.min) + '</b>aprox. a las ' + horaEn(e.min);
       if (e.lejosRuta && e.lejosRuta > 1.5) { t += '<br><small style="opacity:.85">(la ruta pasa a ' + e.lejosRuta.toFixed(1) + ' km de vos)</small>'; }
     }
-    const usandoParada = !!(filtro && filtro.desde);
-    const titulo = (e && e.min >= 1) ? '🚏 Llega a ' + (usandoParada ? esc(filtro.desde) : 'tu ubicación') + ' en' : '🚏 Tu parada';
-    return '<div class="parada-mia">' + titulo + '<br>' + t + '</div>';
+    const titulo = (e && e.min >= 1) ? '🚏 Llega a ' + esc(refInfo.nombre) + ' en' : '🚏 ' + esc(refInfo.nombre);
+    const quitarBtn = refInfo.tipo === 'fija'
+      ? '<br><button type="button" class="quitar-stop" id="btnQuitarMiParada">✕ Quitar mi parada</button>'
+      : '';
+    return '<div class="parada-mia">' + titulo + '<br>' + t + quitarBtn + '</div>';
   }
 
   // ----- Ícono del colectivo (frente direccional + número visible + color empresa) -----
@@ -717,6 +856,31 @@ body.oscuro .parada-item::before{background:#2d3d66}
     return !!(c && filtro.rutas.indexOf(c.rutaId) >= 0);
   }
 
+  function renderHudMapa(ids) {
+    const hud = $('mapaHud');
+    if (!hud) return;
+    let html = '';
+    if (seleccionado && siguiendo && estaActivo(seleccionado)) {
+      const c = colectivos[seleccionado] || {};
+      html += '<button type="button" class="hud-pill siguiendo" data-hud-soltar="1">🎯 Siguiendo N° ' + esc(c.numero) + ' · Soltar</button>';
+    } else {
+      html += '<button type="button" class="hud-pill" data-hud-todos="1"><span class="hud-dot"></span>' + ids.length + (ids.length === 1 ? ' en camino' : ' en camino') + '</button>';
+    }
+    hud.innerHTML = html;
+  }
+
+  $('mapaHud').addEventListener('click', function (e) {
+    if (e.target.closest('[data-hud-soltar]')) {
+      siguiendo = false;
+      renderDetalle();
+      renderHudMapa(activos().filter(visibleEnMapa));
+      return;
+    }
+    if (e.target.closest('[data-hud-todos]')) {
+      $('btnMapaTodos').click();
+    }
+  });
+
   function actualizarMarcadores() {
     const ids = activos().filter(visibleEnMapa);
     Object.keys(marcadores).forEach(function (id) {
@@ -725,22 +889,25 @@ body.oscuro .parada-item::before{background:#2d3d66}
     ids.forEach(function (id) {
       const b = buses[id], c = colectivos[id] || {};
       const icono = iconoBus(b.rumbo, id === seleccionado, c.numero, colorEmpresa(c.empresa));
+      const tip = 'N° ' + esc(c.numero) + (c.ruta ? ' · ' + esc(c.ruta) : '');
       if (!marcadores[id]) {
-        marcadores[id] = L.marker([b.lat, b.lng], { icon: icono }).addTo(mapa);
+        marcadores[id] = L.marker([b.lat, b.lng], { icon: icono }).bindTooltip(tip, { direction: 'top', offset: [0, -18] }).addTo(mapa);
         marcadores[id].on('click', function () { seleccionar(id); });
       } else {
         marcadores[id].setLatLng([b.lat, b.lng]);
         marcadores[id].setIcon(icono);
+        marcadores[id].setTooltipContent(tip);
       }
       marcadores[id].setZIndexOffset(id === seleccionado ? 1000 : 0);
     });
+    renderHudMapa(ids);
     if (!centrado && ids.length) {
       mapa.fitBounds(ids.map(function (id) { return [buses[id].lat, buses[id].lng]; }), { maxZoom: 13, padding: [40, 40] });
       centrado = true;
     }
   }
 
-  // ----- Ruta del colectivo seleccionado -----
+  // ----- Ruta del colectivo seleccionado y popups interactivos en paradas -----
   function obtenerGeometria(rid) {
     if (geometrias[rid]) return Promise.resolve(geometrias[rid]);
     const ps = paradasDe(rid);
@@ -761,11 +928,52 @@ body.oscuro .parada-item::before{background:#2d3d66}
     if (capaRuta) { mapa.removeLayer(capaRuta.grupo); capaRuta = null; }
   }
 
+  function popupHtmlParada(p, id) {
+    const c = colectivos[id];
+    const b = estaActivo(id) ? buses[id] : null;
+    const g = (b && c) ? geoListo(c.rutaId) : null;
+    let estado = 'Parada del recorrido';
+    if (b && g && g.length > 1) {
+      const kmBus = enRuta(g, b).km, kmStop = enRuta(g, p).km;
+      if (km(b, p) < 0.3) estado = '🟢 El colectivo está aquí ahora';
+      else if (kmStop < kmBus) estado = 'Ya pasó por esta parada';
+      else {
+        const minF = (kmStop - kmBus) / velocidadUsada(id) * 60;
+        estado = '⏱ Llega aprox. ' + horaEn(minF) + ' (en ' + duracion(minF) + ')';
+      }
+    }
+    return '<div class="popup-stop"><b>🚏 ' + esc(p.nombre) + '</b>' +
+      '<small>' + esc(estado) + '</small>' +
+      '<div class="popup-btns">' +
+      '<button type="button" data-pop-desde="' + esc(p.nombre) + '" data-pop-lat="' + p.lat + '" data-pop-lng="' + p.lng + '">Subo acá</button>' +
+      '<button type="button" class="sec" data-pop-hasta="' + esc(p.nombre) + '">Bajo acá</button>' +
+      '</div></div>';
+  }
+
+  $('mapaWrap').addEventListener('click', function (e) {
+    const d = e.target.closest('[data-pop-desde]');
+    if (d) {
+      const nombre = d.dataset.popDesde;
+      guardarMiParada({ nombre: nombre, lat: Number(d.dataset.popLat), lng: Number(d.dataset.popLng) });
+      $('desde').value = nombre;
+      mapa.closePopup();
+      buscar();
+      mostrarToast('📍 Parada fijada: ' + nombre);
+      return;
+    }
+    const h = e.target.closest('[data-pop-hasta]');
+    if (h) {
+      $('hasta').value = h.dataset.popHasta;
+      mapa.closePopup();
+      buscar();
+    }
+  });
+
   function dibujarRuta() {
     borrarRuta();
     const id = seleccionado;
     const c = colectivos[id];
-    if (!c || !c.rutaId) return;
+    if (!c || !c.rutaId || !rutas[c.rutaId]) return;
     obtenerGeometria(c.rutaId).then(function (g) {
       if (seleccionado !== id) return;
       borrarRuta();
@@ -776,11 +984,12 @@ body.oscuro .parada-item::before{background:#2d3d66}
         falta: L.polyline([], { color: '#f26b1d', weight: 6 }).addTo(grupo)
       };
       paradasDe(c.rutaId).forEach(function (p) {
-        L.circleMarker([p.lat, p.lng], { radius: 6, color: '#f26b1d', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+        const m = L.circleMarker([p.lat, p.lng], { radius: 7, color: '#f26b1d', weight: 3, fillColor: '#fff', fillOpacity: 1 })
           .bindTooltip(esc(p.nombre)).addTo(grupo);
+        m.bindPopup(function () { return popupHtmlParada(p, id); });
       });
       actualizarRuta();
-      mapa.fitBounds(L.latLngBounds(g), { padding: [30, 30] });
+      if (g.length) { mapa.fitBounds(L.latLngBounds(g), { padding: [30, 30] }); }
       render();
     });
   }
@@ -803,11 +1012,14 @@ body.oscuro .parada-item::before{background:#2d3d66}
     if (seleccionado === id) { deseleccionar(); return; }
     seleccionado = id;
     siguiendo = false;
+    vibrar(12);
     dibujarRuta();
     actualizarMarcadores();
     render();
     if (!miPos) { pedirUbicacion(false); }
-    if (window.innerWidth <= 740) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (window.innerWidth <= 740 && $('detalle')) {
+      setTimeout(function () { $('detalle').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+    }
   }
 
   function deseleccionar() {
@@ -822,7 +1034,15 @@ body.oscuro .parada-item::before{background:#2d3d66}
   function pasaEstadoFiltro(id) {
     if (estadoFiltro === 'vivo') return estaActivo(id);
     if (estadoFiltro === 'hoy') return estaActivo(id) || salidasDe(id).length > 0;
+    if (estadoFiltro === 'avisos') return !!avisos[id];
     return true;
+  }
+
+  function actualizarChipAvisos() {
+    const el = $('chipAvisos');
+    if (!el) return;
+    const n = Object.keys(avisos).filter(function (id) { return !!avisos[id] && colectivos[id]; }).length;
+    el.textContent = n ? '🔔 Mis avisos (' + n + ')' : '🔔 Mis avisos';
   }
 
   // ----- Timeline interactivo de paradas -----
@@ -836,6 +1056,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
     const kmh = b ? velocidadUsada(id) : VEL_DEFECTO;
     const iDesde = (filtro && filtro.desde) ? indice(c.rutaId, filtro.desde) : -1;
     const iHasta = (filtro && filtro.hasta) ? indice(c.rutaId, filtro.hasta) : -1;
+    const iMia = miParada ? indice(c.rutaId, miParada.nombre) : -1;
 
     let actualIdx = -1;
     if (b) {
@@ -849,11 +1070,11 @@ body.oscuro .parada-item::before{background:#2d3d66}
       }
     }
 
-    return '<div class="timeline"><div class="timeline-tit"><span>🗺️ Paradas del recorrido</span><small>Tocá para ver en el mapa</small></div>' +
+    return '<div class="timeline"><div class="timeline-tit"><span>🗺️ Paradas del recorrido</span><small>Tocá para ver o fijar</small></div>' +
       ps.map(function (p, i) {
         const hecha = b && i < actualIdx;
         const actual = b && i === actualIdx;
-        const mia = i === iDesde || i === iHasta;
+        const mia = i === iDesde || i === iHasta || i === iMia;
         const cls = 'parada-item' + (hecha ? ' hecha' : '') + (actual ? ' actual' : '') + (mia ? ' mia' : '');
         let etaTxt = '';
         if (b && g && g.length > 1 && i > actualIdx) {
@@ -865,9 +1086,13 @@ body.oscuro .parada-item::before{background:#2d3d66}
         }
         const tag = actual ? '<span class="parada-badge bus">🚌 Aquí</span>'
           : (i === iDesde ? '<span class="parada-badge">Subís</span>'
-            : (i === iHasta ? '<span class="parada-badge">Bajás</span>' : ''));
-        return '<div class="' + cls + '" data-parada-lat="' + p.lat + '" data-parada-lng="' + p.lng + '">' +
-          '<span class="parada-dot"></span><span>' + esc(p.nombre) + '</span>' + etaTxt + tag + '</div>';
+            : (i === iHasta ? '<span class="parada-badge">Bajás</span>'
+              : (i === iMia ? '<span class="parada-badge">Mi parada</span>' : '')));
+        const btnFijar = (i !== iMia)
+          ? '<button type="button" class="btn-fijar-stop" data-fijar-nombre="' + esc(p.nombre) + '" data-fijar-lat="' + p.lat + '" data-fijar-lng="' + p.lng + '" title="Calcular llegada a esta parada">📍</button>'
+          : '';
+        return '<div class="' + cls + '" data-parada-lat="' + p.lat + '" data-parada-lng="' + p.lng + '" data-parada-nombre="' + esc(p.nombre) + '">' +
+          '<span class="parada-dot"></span><span>' + esc(p.nombre) + '</span>' + etaTxt + tag + btnFijar + '</div>';
       }).join('') + '</div>';
   }
 
@@ -1041,9 +1266,11 @@ body.oscuro .parada-item::before{background:#2d3d66}
     h += timelineHtml(id);
     h += '<div class="det-acciones">' +
       (vivo ? '<button class="sec' + (siguiendo ? ' on' : '') + '" data-seguir="1">' + (siguiendo ? '🎯 Siguiendo' : '🎯 Seguir') + '</button>' : '') +
+      '<button class="sec" data-ver-mapa="1">🗺️ Ver mapa</button>' +
       (vivo ? '<button class="sec" data-gmaps="1">📍 Google Maps</button>' : '') +
       '<button class="sec" data-aviso="' + esc(id) + '">' + (avisos[id] ? '🔔 Avisos' : '🔕 Avisos') + '</button>' +
       '<button class="sec" data-compartir="' + esc(id) + '">🔗 Compartir</button>' +
+      '<button class="sec wa" data-wa="' + esc(id) + '">💬 WhatsApp</button>' +
       '</div>';
     box.innerHTML = h;
     box.classList.remove('oculto');
@@ -1053,7 +1280,8 @@ body.oscuro .parada-item::before{background:#2d3d66}
   function actualizarSenal() {
     const s = $('senal');
     if (s && seleccionado && buses[seleccionado]) {
-      s.textContent = 'Última señal hace ' + Math.round((Date.now() - buses[seleccionado].hora) / 1000) + ' segundos';
+      const seg = Math.max(0, Math.round((Date.now() - buses[seleccionado].hora) / 1000));
+      s.textContent = (seg < 60 ? '🟢 ' : '🟡 ') + 'Última señal hace ' + seg + ' segundos';
     }
   }
 
@@ -1094,7 +1322,8 @@ body.oscuro .parada-item::before{background:#2d3d66}
       return filtro.rutas.indexOf(colectivos[id].rutaId) >= 0 && pasaEstadoFiltro(id);
     });
     if (!ids.length) {
-      cont.innerHTML = '<p class="vacio">No hay colectivos para ese trayecto con este filtro.</p>' +
+      cont.innerHTML = '<div class="vacio">No hay colectivos para ese trayecto con este filtro.' +
+        (estadoFiltro !== 'todos' ? '<br><button type="button" class="sec" data-reset-filtro="1">Ver todos</button>' : '') + '</div>' +
         (filtro.noUbic && filtro.noUbic.length ? '<p class="vacio">No se pudo ubicar en el mapa: ' + esc(filtro.noUbic.join(', ')) + '</p>' : '');
       return;
     }
@@ -1127,12 +1356,75 @@ body.oscuro .parada-item::before{background:#2d3d66}
           '<p class="vacio">Esta empresa no tiene colectivos cargados.</p>';
       }
     });
-    $('empresas').innerHTML = html || '<p class="vacio">No hay colectivos para mostrar con este filtro.</p>';
+    if (!html) {
+      html = '<div class="vacio">' +
+        (estadoFiltro === 'avisos' ? 'Todavía no activaste la campanita en ningún colectivo.' : 'No hay colectivos para mostrar con este filtro.') +
+        (estadoFiltro !== 'todos' ? '<br><button type="button" class="sec" data-reset-filtro="1">Ver todos</button>' : '') +
+        '</div>';
+    }
+    $('empresas').innerHTML = html;
   }
+
+  function renderRutasRapidas() {
+    const box = $('rutasRapidas');
+    if (!box) return;
+    const vistas = {}, items = [];
+    Object.keys(rutas).forEach(function (rid) {
+      const ps = paradasDe(rid);
+      if (ps.length < 2) return;
+      const a = ps[0].nombre, b = ps[ps.length - 1].nombre;
+      const k = norm(a) + '>' + norm(b);
+      if (vistas[k]) return;
+      vistas[k] = true;
+      items.push({ desde: a, hasta: b });
+    });
+    if (!items.length) { box.classList.add('oculto'); box.innerHTML = ''; return; }
+    box.innerHTML = items.slice(0, 8).map(function (it) {
+      return '<button type="button" class="rapida-btn" data-rap-desde="' + esc(it.desde) + '" data-rap-hasta="' + esc(it.hasta) + '">🛣️ ' +
+        esc(it.desde.replace(/\s*\(.*?\)/g, '')) + ' → ' + esc(it.hasta.replace(/\s*\(.*?\)/g, '')) + '</button>';
+    }).join('');
+    box.classList.remove('oculto');
+  }
+
+  $('rutasRapidas').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-rap-desde]');
+    if (!b) return;
+    $('desde').value = b.dataset.rapDesde;
+    $('hasta').value = b.dataset.rapHasta;
+    vibrar(10);
+    buscar();
+  });
+
+  function renderParadaCercana() {
+    const box = $('cercaMiPill');
+    if (!box) return;
+    if (!miPos || !Object.keys(rutas).length) { box.innerHTML = ''; return; }
+    let mejor = null, dMin = Infinity;
+    Object.keys(rutas).forEach(function (rid) {
+      paradasDe(rid).forEach(function (p) {
+        const d = km(miPos, p);
+        if (d < dMin) { dMin = d; mejor = p; }
+      });
+    });
+    if (!mejor || dMin > 50) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="cerca-pill"><span>📍 Parada más cercana: <b>' + esc(mejor.nombre) + '</b> (' + distanciaTexto(dMin) + ')</span>' +
+      '<button type="button" data-cerca-desde="' + esc(mejor.nombre) + '" data-cerca-lat="' + mejor.lat + '" data-cerca-lng="' + mejor.lng + '">Salir de acá</button></div>';
+  }
+
+  $('cercaMiPill').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-cerca-desde]');
+    if (!b) return;
+    guardarMiParada({ nombre: b.dataset.cercaDesde, lat: Number(b.dataset.cercaLat), lng: Number(b.dataset.cercaLng) });
+    $('desde').value = b.dataset.cercaDesde;
+    vibrar(10);
+    buscar();
+  });
 
   function render() {
     const n = activos().length;
     $('contador').textContent = n + (n === 1 ? ' colectivo en recorrido' : ' colectivos en recorrido');
+    actualizarChipAvisos();
+    renderParadaCercana();
     renderDetalle();
     renderResultados();
     renderEmpresas();
@@ -1232,18 +1524,25 @@ body.oscuro .parada-item::before{background:#2d3d66}
     const a = $('desde').value;
     $('desde').value = $('hasta').value;
     $('hasta').value = a;
+    vibrar(10);
     if ($('desde').value.trim() || $('hasta').value.trim()) { buscar(); }
   };
   $('btnBuscar').onclick = buscar;
   $('btnLimpiar').onclick = limpiar;
   $('hasta').addEventListener('keydown', function (e) { if (e.key === 'Enter') buscar(); });
 
+  function seleccionarEstadoFiltro(estado) {
+    estadoFiltro = estado;
+    $('filtrosEstado').querySelectorAll('.chip').forEach(function (x) {
+      x.classList.toggle('sel', x.dataset.estado === estado);
+    });
+    render();
+  }
   $('filtrosEstado').addEventListener('click', function (e) {
     const c = e.target.closest('[data-estado]');
     if (!c) return;
-    estadoFiltro = c.dataset.estado;
-    $('filtrosEstado').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('sel', x === c); });
-    render();
+    vibrar(8);
+    seleccionarEstadoFiltro(c.dataset.estado);
   });
 
   // Botones flotantes sobre el mapa
@@ -1287,6 +1586,35 @@ body.oscuro .parada-item::before{background:#2d3d66}
 
   // ----- Clics en el panel -----
   $('panel').addEventListener('click', function (e) {
+    if (e.target.closest('[data-reset-filtro]')) {
+      seleccionarEstadoFiltro('todos');
+      return;
+    }
+    const fijar = e.target.closest('[data-fijar-nombre]');
+    if (fijar) {
+      const nombre = fijar.dataset.fijarNombre;
+      guardarMiParada({ nombre: nombre, lat: Number(fijar.dataset.fijarLat), lng: Number(fijar.dataset.fijarLng) });
+      vibrar(12);
+      mostrarToast('📍 Tu parada fijada en ' + nombre);
+      render();
+      revisarLlegadas();
+      return;
+    }
+    if (e.target.id === 'btnQuitarMiParada') {
+      guardarMiParada(null);
+      mostrarToast('Parada quitada');
+      render();
+      return;
+    }
+    if (e.target.closest('[data-ver-mapa]')) {
+      $('mapaWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (seleccionado && estaActivo(seleccionado)) {
+        mapa.setView([buses[seleccionado].lat, buses[seleccionado].lng], 13);
+      } else if (capaRuta && capaRuta.geo && capaRuta.geo.length) {
+        mapa.fitBounds(L.latLngBounds(capaRuta.geo), { padding: [30, 30] });
+      }
+      return;
+    }
     if (e.target.closest('[data-gmaps]')) {
       const b = seleccionado && buses[seleccionado];
       if (b) { window.open('https://www.google.com/maps?q=' + encodeURIComponent(b.lat + ',' + b.lng), '_blank', 'noopener'); }
@@ -1297,12 +1625,18 @@ body.oscuro .parada-item::before{background:#2d3d66}
       if (siguiendo && seleccionado && estaActivo(seleccionado)) {
         mapa.setView([buses[seleccionado].lat, buses[seleccionado].lng], Math.max(mapa.getZoom(), 13));
       }
+      actualizarMarcadores();
       renderDetalle();
       return;
     }
     const parada = e.target.closest('[data-parada-lat]');
     if (parada) {
-      mapa.setView([Number(parada.dataset.paradaLat), Number(parada.dataset.paradaLng)], 14);
+      const lat = Number(parada.dataset.paradaLat), lng = Number(parada.dataset.paradaLng);
+      mapa.setView([lat, lng], 14);
+      if (window.innerWidth <= 740) { $('mapaWrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (seleccionado) {
+        L.popup().setLatLng([lat, lng]).setContent(popupHtmlParada({ nombre: parada.dataset.paradaNombre, lat: lat, lng: lng }, seleccionado)).openOn(mapa);
+      }
       return;
     }
     if (e.target.closest('.aviso-min') && !e.target.closest('[data-aviso]')) return;
@@ -1329,7 +1663,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
       guardar('minCerca', minCerca);
       mostrarToast('Te avisamos cuando falten ' + cerca.value + ' min para que llegue');
       cerca.blur();
-      if (!miPos) { pedirUbicacion(false); }
+      if (!miPos && !miParada) { pedirUbicacion(false); }
       revisarLlegadas();
       render();
       return;
@@ -1354,14 +1688,21 @@ body.oscuro .parada-item::before{background:#2d3d66}
     try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {}
   }
   function pedirPermiso() {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      try {
+        const res = Notification.requestPermission();
+        if (res && typeof res.catch === 'function') res.catch(function () {});
+      } catch (e) {}
+    } else if (Notification.permission === 'denied') {
+      mostrarToast('Las notificaciones están bloqueadas en el navegador; verás los avisos aquí en pantalla');
     }
   }
   function suscrito(id) { return !!avisos[id]; }
 
   function alternarAviso(id) {
     const c = colectivos[id] || {};
+    vibrar(14);
     if (avisos[id]) {
       delete avisos[id];
       delete minAvisos[id];
@@ -1371,7 +1712,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
       avisos[id] = true;
       pedirPermiso();
       delete avisadosCerca[id];
-      if (!miPos) { pedirUbicacion(false); }
+      if (!miPos && !miParada) { pedirUbicacion(false); }
       if (estaActivo(id)) {
         mostrarToast('Te avisamos cuando el N° ' + c.numero + ' esté cerca de tu parada');
       } else {
@@ -1428,6 +1769,8 @@ body.oscuro .parada-item::before{background:#2d3d66}
   }
 
   function notificar(titulo, cuerpo, id) {
+    sonarChime();
+    vibrar([40, 60, 40]);
     mostrarToast(titulo + ': ' + cuerpo.split('\n')[0], 20000);
     if ('Notification' in window && Notification.permission === 'granted') {
       if (swReg && swReg.showNotification) {
@@ -1456,6 +1799,20 @@ body.oscuro .parada-item::before{background:#2d3d66}
     toastTimer = setTimeout(function () { el.classList.add('oculto'); }, ms || 5000);
   }
 
+  // ----- Modal de ayuda -----
+  function cerrarModalAyuda() { $('modalAyuda').classList.add('oculto'); }
+  $('btnAyuda').onclick = function () { $('modalAyuda').classList.remove('oculto'); };
+  $('btnCerrarAyuda').onclick = cerrarModalAyuda;
+  $('modalAyuda').addEventListener('click', function (e) { if (e.target === $('modalAyuda')) cerrarModalAyuda(); });
+  $('btnProbarSonido').onclick = function () {
+    sonarChime();
+    vibrar([30, 50, 30]);
+    mostrarToast('🔔 ¡Así se ven y suenan tus alertas!');
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('modalAyuda').classList.contains('oculto')) { cerrarModalAyuda(); }
+  });
+
   // ----- Trayectos favoritos -----
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem('favs') || '[]'); } catch (e) { favs = []; }
@@ -1477,6 +1834,7 @@ body.oscuro .parada-item::before{background:#2d3d66}
     favs.unshift({ desde: filtro.desde.trim(), hasta: filtro.hasta.trim() });
     favs = favs.slice(0, 5);
     guardarFavs(); pintarFavs();
+    vibrar(12);
     mostrarToast('⭐ Trayecto guardado');
   };
   $('favoritos').addEventListener('click', function (e) {
@@ -1497,6 +1855,17 @@ body.oscuro .parada-item::before{background:#2d3d66}
   let busPend = (location.hash.match(/^#bus=(.+)$/) || [])[1];
   if (busPend) { try { busPend = decodeURIComponent(busPend); } catch (e) {} }
   $('detalle').addEventListener('click', function (e) {
+    const w = e.target.closest('[data-wa]');
+    if (w) {
+      const id = w.dataset.wa, c = colectivos[id] || {};
+      const url = location.origin + location.pathname + '#bus=' + encodeURIComponent(id);
+      const vivo = estaActivo(id);
+      const msg = '🚌 *Colectivo N° ' + (c.numero || '') + '* (' + (c.ruta || '') + ')\n' +
+        (vivo ? '📍 ' + (dondeEsta(id) || 'En recorrido') : '🕒 Sale ' + (proximaSalida(id) || '')) +
+        '\nSeguilo en vivo: ' + url;
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      return;
+    }
     const b = e.target.closest('[data-compartir]');
     if (!b) return;
     const id = b.dataset.compartir, c = colectivos[id] || {};
@@ -1520,7 +1889,9 @@ body.oscuro .parada-item::before{background:#2d3d66}
     rutas = s.val() || {};
     Object.keys(geometrias).forEach(function (k) { delete geometrias[k]; });
     Object.keys(pidiendoGeo).forEach(function (k) { delete pidiendoGeo[k]; });
-    llenarParadas(); render(); abrirFavorito();
+    llenarParadas(); renderRutasRapidas();
+    if (seleccionado && colectivos[seleccionado]) { dibujarRuta(); }
+    render(); abrirFavorito();
   });
   db.ref('colectivos').on('value', function (s) {
     colectivos = s.val() || {};
@@ -1528,7 +1899,14 @@ body.oscuro .parada-item::before{background:#2d3d66}
     actualizarMarcadores();
     revisarSalidas();
     render();
-    if (busPend && colectivos[busPend]) { const x = busPend; busPend = null; seleccionado = null; seleccionar(x); }
+    if (busPend) {
+      if (colectivos[busPend]) {
+        const x = busPend; busPend = null; seleccionado = null; seleccionar(x);
+      } else if (Object.keys(colectivos).length) {
+        busPend = null;
+        mostrarToast('No se encontró ese colectivo');
+      }
+    }
   });
   let primeraSalidas = true;
   db.ref('salidasHoy').on('value', function (s) {
